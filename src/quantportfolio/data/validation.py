@@ -31,6 +31,25 @@ def validate_market_data(frame: pd.DataFrame) -> None:
             "Duplicate (timestamp, symbol) observations are not allowed."
         )
 
+    ohlcv_columns = [
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume",
+    ]
+
+    if frame[ohlcv_columns].isna().any().any():
+        raise ValueError(
+            "Market data contains missing OHLCV values."
+        )
+
+    for column in ohlcv_columns:
+        if not pd.api.types.is_numeric_dtype(frame[column]):
+            raise ValueError(
+                f"Column '{column}' must contain numeric values."
+            )
+
     price_columns = ("open", "high", "low", "close")
 
     for column in price_columns:

@@ -22,7 +22,11 @@ def sort_market_data(frame: pd.DataFrame) -> pd.DataFrame:
 
     The original DataFrame is not modified.
     """
+    # return frame.sort_values(
+    #     by=["timestamp", "symbol"],
+    #     ascending=[True, True],
+    # ).reset_index(drop=True)
     return frame.sort_values(
-        by=["timestamp", "symbol"],
+        by=["symbol", "timestamp"],
         ascending=[True, True],
     ).reset_index(drop=True)

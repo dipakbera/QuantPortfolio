@@ -334,6 +334,50 @@ Since you've explicitly asked me to remember/continue this project context, I'll
 
 
 
+DATE: 11 Aug 2026
+
+Absolutely. Use this as your resume prompt next time:
+
+> **Resume QuantPortfolio from Step 10, using our previous project context.**
+>
+> We have completed:
+>
+> * Git initialization and Checkpoint 1
+> * Conda environment `quantportfolio` with Python 3.12.13
+> * PyCharm interpreter configuration
+> * `src/quantportfolio` package structure
+> * Data Layer architecture
+> * Canonical market-data schema
+> * `MarketData` model and validation
+> * Data normalization
+> * `DataSource` interface
+> * yfinance 1.5.2 integration for prototyping
+> * `YahooDataSource`
+> * Single-symbol and multi-symbol Yahoo mapping
+> * Explicit missing-symbol detection
+> * Deterministic unit tests for Yahoo mapping and missing symbols
+>
+> **Current status: 14/14 pytest cases passed and the working tree is clean.**
+>
+> We stopped immediately before **Step 10: observation-level missing data**.
+>
+> Resume from exactly there. **Do not repeat completed work.**
+>
+> Continue as my QuantPortfolio mentor, **one step at a time**. Before writing code, explain the architecture, the data-quality policy, and the relevant mathematics. Prefer the safest professional design rather than the quickest implementation.
+>
+> The project is located at:
+> `C:\Users\dipak\PycharmProjects\QuantPortfolio`
+>
+> Anaconda:
+> `C:\Users\dipak\Projects\Anaconda`
+>
+> Active environment:
+> `quantportfolio`
+>
+> Current test baseline:
+> **14 passed**
+>
+> **Start with Step 10 only. Do not proceed to Step 11 until I confirm the current step is working.**
 
 
 
