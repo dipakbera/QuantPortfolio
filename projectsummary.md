@@ -378,6 +378,178 @@ Absolutely. Use this as your resume prompt next time:
 > **14 passed**
 >
 > **Start with Step 10 only. Do not proceed to Step 11 until I confirm the current step is working.**
+> 
+> 
+> 
+> # Date 16 Aug, 2026
+> 
+> Resume my QuantPortfolio project from the latest checkpoint, using our previous project context.
+
+Project:
+QuantPortfolio — a professional-grade quantitative portfolio optimization platform.
+
+Project location:
+C:\Users\dipak\PycharmProjects\QuantPortfolio
+
+Anaconda:
+C:\Users\dipak\Projects\Anaconda
+
+Environment:
+quantportfolio
+
+Python:
+3.12.13
+
+Current data provider:
+yfinance 1.5.2 for prototyping.
+We will keep the data-source architecture provider-independent so that yfinance can be replaced later.
+
+COMPLETED WORK:
+
+1. Project setup
+- Git initialized
+- Git checkpoints established
+- Conda environment configured
+- PyCharm interpreter configured
+- src/quantportfolio package structure established
+
+2. Data Layer
+- Canonical OHLCV schema established
+- MarketData model implemented
+- Structural and numerical validation implemented
+- Missing OHLCV detection
+- Non-numeric OHLCV detection
+- Duplicate observation detection
+- Timestamp validation
+- OHLC consistency checks
+- Timestamp normalization to UTC
+- Market-data sorting by timestamp and symbol
+- Data preparation pipeline implemented
+
+3. Data source architecture
+- DataSource interface implemented
+- yfinance 1.5.2 selected for prototyping
+- YahooDataSource implemented
+- Single-symbol Yahoo mapping
+- Multi-symbol Yahoo mapping
+- Explicit missing-symbol detection
+- Deterministic Yahoo mapping tests
+
+4. Return Engine
+- ReturnData model implemented
+- Simple returns implemented
+- Returns calculated independently per symbol
+- Missing first-return observation handled correctly
+- ReturnData integration with MarketData completed
+
+5. Statistics Engine
+Completed:
+- Mean returns
+- Sample volatility
+- Covariance matrix
+- Correlation matrix
+
+Mathematical conventions established:
+- Historical volatility uses sample standard deviation (ddof=1)
+- Covariance uses sample covariance
+- Missing observations are handled appropriately
+- No information is incorrectly converted into zero
+- Covariance matrix is symmetric
+- Covariance diagonal represents variance
+- Correlation is normalized covariance
+- Perfect positive correlation = +1
+- Perfect negative correlation = -1
+- Undefined correlation due to zero variance remains NaN
+
+CURRENT TEST STATUS:
+37/37 pytest tests passed.
+
+Git:
+The Statistics Engine checkpoint has been completed.
+The working tree was clean after the checkpoint.
+
+CURRENT ARCHITECTURAL POSITION:
+
+Raw Market Data
+    ↓
+Data Layer
+    ↓
+MarketData
+    ↓
+Return Engine
+    ↓
+ReturnData
+    ↓
+Statistics Engine
+    ├── Mean return μ
+    ├── Volatility σ
+    ├── Covariance Σ
+    └── Correlation ρ
+    ↓
+[WE ARE HERE]
+    ↓
+Portfolio Mathematics
+    ↓
+Portfolio Construction
+    ↓
+Portfolio Optimization
+    ↓
+Constraints
+    ↓
+Backtesting
+    ↓
+Risk / Performance Analytics
+    ↓
+Production hardening / reporting
+
+NEXT DEVELOPMENT STEP:
+
+Start the Portfolio Mathematics layer.
+
+Do NOT repeat any completed work.
+
+Begin with portfolio weights and explain the architecture and mathematics BEFORE writing code.
+
+The first mathematical concepts should be:
+
+Portfolio weight vector:
+
+w = [w1, w2, ..., wN]^T
+
+Expected portfolio return:
+
+E[Rp] = w^T μ
+
+Portfolio variance:
+
+σp² = w^T Σ w
+
+Portfolio volatility:
+
+σp = sqrt(w^T Σ w)
+
+Explain:
+- what the weight vector represents
+- why weights must correspond to the asset ordering in μ and Σ
+- the mathematical dimensions/shapes of w, μ, and Σ
+- why portfolio variance is quadratic rather than simply a weighted average of individual variances
+- how covariance creates diversification benefits
+
+Then implement the smallest safe component and its tests.
+
+IMPORTANT WORKFLOW:
+- Act as my QuantPortfolio mentor.
+- Proceed ONE step at a time.
+- Explain architecture and mathematics before code.
+- Prefer professional, robust design over the quickest implementation.
+- Do not move to the next step until I confirm the current step works.
+- Give me exact file paths and exact code placement instructions.
+- When tests fail, explain WHY before changing code.
+- Keep the architecture provider-independent.
+- Maintain deterministic unit tests.
+- After completing each major architectural component, create a Git checkpoint.
+
+Start now with the first step of Portfolio Mathematics.
 
 
 
