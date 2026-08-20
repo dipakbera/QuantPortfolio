@@ -552,6 +552,230 @@ IMPORTANT WORKFLOW:
 Start now with the first step of Portfolio Mathematics.
 
 
+# DATE 19 Aug, 2026
+Resume my QuantPortfolio project from the latest checkpoint using our previous project context.
+
+PROJECT
+QuantPortfolio — a professional-grade quantitative portfolio optimization platform.
+
+PROJECT LOCATION
+C:\Users\dipak\PycharmProjects\QuantPortfolio
+
+ANACONDA
+C:\Users\dipak\Projects\Anaconda
+
+CONDA ENVIRONMENT
+quantportfolio
+
+PYTHON
+3.12.13
+
+DATA PROVIDER
+yfinance 1.5.2 for prototyping.
+Keep the data-source architecture provider-independent so yfinance can be replaced later.
+
+==================================================
+COMPLETED WORK
+==================================================
+
+1. PROJECT SETUP
+- Git initialized
+- Git checkpoints established
+- Conda environment configured
+- PyCharm interpreter configured
+- src/quantportfolio package structure established
+
+2. DATA LAYER
+- Canonical OHLCV schema
+- MarketData model
+- Structural and numerical validation
+- Missing OHLCV detection
+- Non-numeric OHLCV detection
+- Duplicate (timestamp, symbol) detection
+- Timestamp validation
+- OHLC consistency checks
+- Timestamp normalization to UTC
+- Market-data sorting
+- Data preparation pipeline
+
+3. DATA SOURCE ARCHITECTURE
+- DataSource interface
+- yfinance 1.5.2 prototype provider
+- YahooDataSource
+- Single-symbol Yahoo mapping
+- Multi-symbol Yahoo mapping
+- Explicit missing-symbol detection
+- Deterministic Yahoo mapping tests
+
+4. RETURN ENGINE
+- ReturnData model
+- Simple returns
+- Returns calculated independently per symbol
+- Missing first-return observation handled correctly
+- MarketData → ReturnData integration
+
+5. STATISTICS ENGINE
+Completed:
+- Mean returns
+- Volatility
+- Covariance matrix
+- Correlation matrix
+
+Established conventions:
+- Sample standard deviation
+- Sample covariance
+- Proper missing-observation handling
+- Covariance symmetry
+- Correlation symmetry
+- Perfect positive correlation = +1
+- Perfect negative correlation = -1
+- Undefined correlation from zero variance remains NaN
+
+6. PORTFOLIO MATHEMATICS
+Completed:
+- PortfolioWeights model
+- Symbol-indexed portfolio weights
+- Weight validation
+- Unique-symbol validation
+- Numeric-weight validation
+- Missing-weight validation
+- Fully-invested constraint: sum(w) = 1
+- Expected portfolio return
+- Portfolio variance
+- Portfolio volatility
+- Symbol alignment between weights and returns
+- Symbol alignment for covariance matrices
+- Missing asset detection
+- Mathematical consistency between variance and volatility
+
+CORE EQUATIONS COMPLETED
+
+Expected portfolio return:
+
+μp = wᵀμ
+
+Portfolio variance:
+
+σp² = wᵀΣw
+
+Portfolio volatility:
+
+σp = sqrt(wᵀΣw)
+
+==================================================
+CURRENT STATUS
+==================================================
+
+Current test baseline:
+
+51/51 tests passed.
+
+The Portfolio Mathematics checkpoint has been completed.
+
+The latest recommended Git commit message was:
+
+"Add portfolio return and risk calculations"
+
+The working tree should be clean after the checkpoint.
+
+==================================================
+CURRENT ARCHITECTURE
+==================================================
+
+Raw Market Data
+      ↓
+Data Layer
+      ↓
+MarketData
+      ↓
+Return Engine
+      ↓
+ReturnData
+      ↓
+Statistics Engine
+      ├── μ Mean Return
+      ├── σ Volatility
+      ├── Σ Covariance
+      └── ρ Correlation
+      ↓
+Portfolio Mathematics
+      ├── Weights
+      ├── Portfolio Return
+      ├── Portfolio Variance
+      └── Portfolio Volatility
+      ↓
+★ NEXT: PORTFOLIO CONSTRAINTS
+      ↓
+Optimization Engine
+      ↓
+Efficient Frontier
+      ↓
+Portfolio Selection
+      ↓
+Backtesting
+      ↓
+Risk & Performance Analytics
+      ↓
+Production Hardening
+      ↓
+Reporting / API
+
+==================================================
+NEXT DEVELOPMENT STAGE
+==================================================
+
+Resume with:
+
+STEP 15 — PORTFOLIO CONSTRAINTS
+
+Do NOT repeat any completed work.
+
+Start with the mathematics and architecture of portfolio constraints BEFORE writing code.
+
+Explain:
+- Why constraints are necessary in portfolio optimization
+- Fully-invested constraint
+- Long-only constraint
+- Lower and upper weight bounds
+- How constraints differ from the PortfolioWeights model
+- Why constraints belong to the optimization layer rather than the basic weight representation
+- How constraints will eventually be passed to scipy.optimize
+- The difference between a mathematically valid portfolio and an allowed portfolio under a specific investment mandate
+
+Initially focus on these constraints:
+
+1. Sum of weights = 1
+2. Long-only: wᵢ ≥ 0
+3. Individual upper bounds
+4. Individual lower bounds
+
+Do not implement all constraints at once.
+
+Proceed ONE STEP AT A TIME.
+
+==================================================
+MENTORING RULES
+==================================================
+
+Act as my QuantPortfolio mentor.
+
+- Do not repeat completed work.
+- Explain architecture and mathematics before code.
+- Give exact file paths.
+- Give exact code placement instructions.
+- Prefer professional and robust design over the quickest implementation.
+- Use test-driven development.
+- Explain WHY when a test fails before changing code.
+- Preserve symbol-based alignment.
+- Never silently assume missing financial data.
+- Keep the architecture provider-independent.
+- Do not move to the next step until I confirm the current step works.
+- Create a Git checkpoint after each major architectural component.
+
+Start now with STEP 15 — Portfolio Constraints, beginning with the architecture and mathematics only.
+
+“Resume QuantPortfolio from Step 15 — Portfolio Constraints. We have completed the Data Layer, YahooDataSource, Return Engine, Statistics Engine, and Portfolio Mathematics. Current baseline is 51/51 tests passed and the latest Git checkpoint is complete. Do not repeat completed work. Continue as my mentor, explaining mathematics and architecture before code, one step at a time. Start with the theory of portfolio constraints only.”
+
 
 
 
