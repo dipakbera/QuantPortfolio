@@ -105,3 +105,66 @@ def validate_upper_bounds(
         raise ValueError(
             "Portfolio weights cannot exceed their upper bounds."
         )
+
+def validate_lower_bounds(
+    weights: pd.Series,
+    lower_bounds: pd.Series,
+    tolerance: float = 1e-12,
+) -> None:
+    """
+    Validate individual portfolio lower-weight bounds.
+    """
+    if not weights.index.is_unique:
+        raise ValueError(
+            "Portfolio constraint weight symbols must be unique."
+        )
+
+    if not lower_bounds.index.is_unique:
+        raise ValueError(
+            "Portfolio lower-bound symbols must be unique."
+        )
+
+    if not pd.api.types.is_numeric_dtype(weights):
+        raise ValueError(
+            "Portfolio constraint weights must be numeric."
+        )
+
+    if not pd.api.types.is_numeric_dtype(lower_bounds):
+        raise ValueError(
+            "Portfolio lower bounds must be numeric."
+        )
+
+    if weights.isna().any():
+        raise ValueError(
+            "Portfolio constraint weights cannot contain missing values."
+        )
+
+    if lower_bounds.isna().any():
+        raise ValueError(
+            "Portfolio lower bounds cannot contain missing values."
+        )
+
+    if (
+        not weights.index.isin(lower_bounds.index).all()
+        or not lower_bounds.index.isin(weights.index).all()
+    ):
+        raise ValueError(
+            "Portfolio weight and lower-bound symbols must match."
+        )
+
+    aligned_lower_bounds = lower_bounds.reindex(weights.index)
+
+    if (aligned_lower_bounds < 0).any():
+        raise ValueError(
+            "Portfolio lower bounds must be non-negative."
+        )
+
+    if lower_bounds.sum() > 1.0 + tolerance:
+        raise ValueError(
+            "Portfolio lower bounds cannot support a fully invested portfolio."
+        )
+
+    if (weights < aligned_lower_bounds - tolerance).any():
+        raise ValueError(
+            "Portfolio weights cannot fall below their lower bounds."
+        )
