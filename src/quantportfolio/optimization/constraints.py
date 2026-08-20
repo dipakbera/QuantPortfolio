@@ -42,3 +42,66 @@ def validate_long_only(
         raise ValueError(
             "Long-only portfolio weights must be non-negative."
         )
+
+def validate_upper_bounds(
+    weights: pd.Series,
+    upper_bounds: pd.Series,
+    tolerance: float = 1e-12,
+) -> None:
+    """
+    Validate individual portfolio upper-weight bounds.
+    """
+    if not weights.index.is_unique:
+        raise ValueError(
+            "Portfolio constraint weight symbols must be unique."
+        )
+
+    if not upper_bounds.index.is_unique:
+        raise ValueError(
+            "Portfolio upper-bound symbols must be unique."
+        )
+
+    if not pd.api.types.is_numeric_dtype(weights):
+        raise ValueError(
+            "Portfolio constraint weights must be numeric."
+        )
+
+    if not pd.api.types.is_numeric_dtype(upper_bounds):
+        raise ValueError(
+            "Portfolio upper bounds must be numeric."
+        )
+
+    if weights.isna().any():
+        raise ValueError(
+            "Portfolio constraint weights cannot contain missing values."
+        )
+
+    if upper_bounds.isna().any():
+        raise ValueError(
+            "Portfolio upper bounds cannot contain missing values."
+        )
+
+    if (
+        not weights.index.isin(upper_bounds.index).all()
+        or not upper_bounds.index.isin(weights.index).all()
+    ):
+        raise ValueError(
+            "Portfolio weight and upper-bound symbols must match."
+        )
+
+    aligned_upper_bounds = upper_bounds.reindex(weights.index)
+
+    if (aligned_upper_bounds < 0).any():
+        raise ValueError(
+            "Portfolio upper bounds must be non-negative."
+        )
+
+    if upper_bounds.sum() < 1.0 - tolerance:
+        raise ValueError(
+            "Portfolio upper bounds cannot support a fully invested portfolio."
+        )
+
+    if (weights > aligned_upper_bounds + tolerance).any():
+        raise ValueError(
+            "Portfolio weights cannot exceed their upper bounds."
+        )

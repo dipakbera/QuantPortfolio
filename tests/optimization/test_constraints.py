@@ -2,7 +2,7 @@ import pandas as pd
 import pytest
 
 from quantportfolio.optimization.constraints import (
-    validate_fully_invested, validate_long_only,
+    validate_fully_invested, validate_long_only, validate_upper_bounds,
 )
 
 
@@ -87,3 +87,99 @@ def test_long_only_constraint_rejects_missing_weights():
 
     with pytest.raises(ValueError, match="cannot contain missing values"):
         validate_long_only(weights)
+
+def test_upper_bounds_accept_weights_within_symbol_aligned_caps():
+    weights = pd.Series(
+        [0.20, 0.35, 0.45],
+        index=["AAPL", "MSFT", "GOOG"],
+        dtype=float,
+    )
+    upper_bounds = pd.Series(
+        [0.45, 0.20, 0.35],
+        index=["GOOG", "AAPL", "MSFT"],
+        dtype=float,
+    )
+
+    validate_upper_bounds(weights, upper_bounds)
+
+
+def test_upper_bounds_reject_weight_above_its_cap():
+    weights = pd.Series(
+        [0.25, 0.35, 0.40],
+        index=["AAPL", "MSFT", "GOOG"],
+        dtype=float,
+    )
+    upper_bounds = pd.Series(
+        [0.20, 0.40, 0.50],
+        index=["AAPL", "MSFT", "GOOG"],
+        dtype=float,
+    )
+
+    with pytest.raises(ValueError, match="exceed their upper bounds"):
+        validate_upper_bounds(weights, upper_bounds)
+
+
+def test_upper_bounds_reject_mismatched_symbols():
+    weights = pd.Series(
+        [0.50, 0.50],
+        index=["AAPL", "MSFT"],
+        dtype=float,
+    )
+    upper_bounds = pd.Series(
+        [0.50, 0.50],
+        index=["AAPL", "GOOG"],
+        dtype=float,
+    )
+
+    with pytest.raises(ValueError, match="symbols must match"):
+        validate_upper_bounds(weights, upper_bounds)
+
+
+def test_upper_bounds_reject_non_numeric_bounds():
+    weights = pd.Series(
+        [0.50, 0.50],
+        index=["AAPL", "MSFT"],
+        dtype=float,
+    )
+    upper_bounds = pd.Series(
+        ["0.60", "0.60"],
+        index=["AAPL", "MSFT"],
+    )
+
+    with pytest.raises(ValueError, match="must be numeric"):
+        validate_upper_bounds(weights, upper_bounds)
+
+
+def test_upper_bounds_reject_negative_bounds():
+    weights = pd.Series(
+        [0.50, 0.50],
+        index=["AAPL", "MSFT"],
+        dtype=float,
+    )
+    upper_bounds = pd.Series(
+        [-0.10, 1.10],
+        index=["AAPL", "MSFT"],
+        dtype=float,
+    )
+
+    with pytest.raises(ValueError, match="must be non-negative"):
+        validate_upper_bounds(weights, upper_bounds)
+
+
+def test_upper_bounds_reject_infeasible_fully_invested_mandate():
+    weights = pd.Series(
+        [0.40, 0.30, 0.30],
+        index=["AAPL", "MSFT", "GOOG"],
+        dtype=float,
+    )
+    upper_bounds = pd.Series(
+        [0.30, 0.30, 0.30],
+        index=["AAPL", "MSFT", "GOOG"],
+        dtype=float,
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="cannot support a fully invested portfolio",
+    ):
+        validate_upper_bounds(weights, upper_bounds)
