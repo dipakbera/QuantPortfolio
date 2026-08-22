@@ -18,10 +18,11 @@ def test_minimum_variance_optimizes_fully_invested_long_only_portfolio():
         dtype=float,
     )
 
-    portfolio_weights = optimize_minimum_variance(
+    optimization_result = optimize_minimum_variance(
         covariance_matrix,
         PortfolioConstraints(),
     )
+    portfolio_weights = optimization_result.portfolio_weights
 
     expected_weights = pd.Series(
         [0.08 / 0.11, 0.03 / 0.11],
@@ -34,6 +35,13 @@ def test_minimum_variance_optimizes_fully_invested_long_only_portfolio():
         expected_weights,
         check_exact=False,
         atol=1e-8,
+    )
+    assert optimization_result.success is True
+    assert optimization_result.status == 0
+    assert optimization_result.iterations > 0
+    assert optimization_result.objective_value == pytest.approx(
+        0.0035 / 0.11,
+        abs=1e-8,
     )
 
 
@@ -55,11 +63,13 @@ def test_minimum_variance_respects_upper_bounds():
         ),
     )
 
-    portfolio_weights = optimize_minimum_variance(
+    optimization_result = optimize_minimum_variance(
         covariance_matrix,
         constraints,
     )
+    portfolio_weights = optimization_result.portfolio_weights
 
+    assert optimization_result.success is True
     assert portfolio_weights.weights["AAPL"] == pytest.approx(0.60)
     assert portfolio_weights.weights["MSFT"] == pytest.approx(0.40)
 
@@ -75,11 +85,13 @@ def test_minimum_variance_preserves_covariance_symbol_order():
         dtype=float,
     )
 
-    portfolio_weights = optimize_minimum_variance(
+    optimization_result = optimize_minimum_variance(
         covariance_matrix,
         PortfolioConstraints(),
     )
+    portfolio_weights = optimization_result.portfolio_weights
 
+    assert optimization_result.success is True
     assert portfolio_weights.weights.index.tolist() == [
         "MSFT",
         "AAPL",

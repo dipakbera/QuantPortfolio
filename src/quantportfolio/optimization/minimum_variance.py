@@ -5,7 +5,10 @@ from scipy.optimize import minimize
 from quantportfolio.optimization.constraints import (
     validate_portfolio_constraints,
 )
-from quantportfolio.optimization.models import PortfolioConstraints
+from quantportfolio.optimization.models import (
+    OptimizationResult,
+    PortfolioConstraints,
+)
 from quantportfolio.optimization.scipy import (
     ScipyPortfolioConstraints,
     build_scipy_portfolio_constraints,
@@ -114,7 +117,7 @@ def optimize_minimum_variance(
     covariance_matrix: pd.DataFrame,
     constraints: PortfolioConstraints,
     tolerance: float = 1e-12,
-) -> PortfolioWeights:
+) -> OptimizationResult:
     """
     Find the fully-invested, long-only portfolio with minimum variance.
     """
@@ -168,4 +171,12 @@ def optimize_minimum_variance(
         tolerance=tolerance,
     )
 
-    return portfolio_weights
+    # return portfolio_weights
+    return OptimizationResult(
+        portfolio_weights=portfolio_weights,
+        objective_value=float(result.fun),
+        success=bool(result.success),
+        status=int(result.status),
+        message=str(result.message),
+        iterations=int(result.nit),
+    )
