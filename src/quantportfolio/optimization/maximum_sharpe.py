@@ -7,9 +7,9 @@ from scipy.optimize import minimize
 from quantportfolio.optimization.constraints import (
     validate_portfolio_constraints,
 )
-from quantportfolio.optimization.minimum_variance import (
-    _build_feasible_initial_weights,
-    _validate_covariance_matrix,
+from quantportfolio.optimization._utilities import (
+    build_feasible_initial_weights,
+    validate_covariance_matrix,
 )
 from quantportfolio.optimization.models import (
     OptimizationResult,
@@ -78,7 +78,7 @@ def optimize_maximum_sharpe(
             "Risk-free rate must be a finite numeric value."
         )
 
-    aligned_covariance = _validate_covariance_matrix(
+    aligned_covariance = validate_covariance_matrix(
         covariance_matrix,
         tolerance=tolerance,
     )
@@ -98,7 +98,7 @@ def optimize_maximum_sharpe(
         constraints,
         tolerance=tolerance,
     )
-    initial_weights = _build_feasible_initial_weights(
+    initial_weights = build_feasible_initial_weights(
         scipy_constraints,
         tolerance=tolerance,
     )
