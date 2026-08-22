@@ -1,0 +1,145 @@
+import pandas as pd
+import pytest
+
+from quantportfolio.backtesting.capital import (
+    calculate_portfolio_value,
+)
+
+
+def test_portfolio_value_compounds_returns_from_initial_capital():
+    portfolio_returns = pd.Series(
+        [0.10, -0.05, 0.20],
+        index=pd.date_range(
+            "2024-01-01",
+            periods=3,
+            freq="B",
+            tz="UTC",
+        ),
+        name="portfolio_return",
+    )
+
+    portfolio_value = calculate_portfolio_value(
+        portfolio_returns,
+        initial_capital=1_000.0,
+    )
+
+    expected = pd.Series(
+        [
+            1_100.0,
+            1_045.0,
+            1_254.0,
+        ],
+        index=portfolio_returns.index,
+        name="portfolio_value",
+    )
+
+    pd.testing.assert_series_equal(
+        portfolio_value,
+        expected,
+    )
+
+
+def test_portfolio_value_preserves_return_index():
+    index = pd.DatetimeIndex(
+        [
+            pd.Timestamp("2024-01-02", tz="UTC"),
+            pd.Timestamp("2024-01-03", tz="UTC"),
+        ],
+        name="timestamp",
+    )
+
+    portfolio_returns = pd.Series(
+        [0.01, 0.02],
+        index=index,
+        name="portfolio_return",
+    )
+
+    portfolio_value = calculate_portfolio_value(
+        portfolio_returns,
+        initial_capital=10_000.0,
+    )
+
+    assert portfolio_value.index.equals(index)
+    assert portfolio_value.index.name == "timestamp"
+
+
+def test_portfolio_value_rejects_empty_returns():
+    portfolio_returns = pd.Series(
+        dtype=float,
+        name="portfolio_return",
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="cannot be empty",
+    ):
+        calculate_portfolio_value(
+            portfolio_returns,
+            initial_capital=10_000.0,
+        )
+
+
+def test_portfolio_value_rejects_missing_returns():
+    portfolio_returns = pd.Series(
+        [0.01, None],
+        index=pd.date_range(
+            "2024-01-01",
+            periods=2,
+            freq="B",
+            tz="UTC",
+        ),
+        name="portfolio_return",
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="missing",
+    ):
+        calculate_portfolio_value(
+            portfolio_returns,
+            initial_capital=10_000.0,
+        )
+
+
+def test_portfolio_value_rejects_non_finite_returns():
+    portfolio_returns = pd.Series(
+        [0.01, float("inf")],
+        index=pd.date_range(
+            "2024-01-01",
+            periods=2,
+            freq="B",
+            tz="UTC",
+        ),
+        name="portfolio_return",
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="finite",
+    ):
+        calculate_portfolio_value(
+            portfolio_returns,
+            initial_capital=10_000.0,
+        )
+
+
+def test_portfolio_value_rejects_non_positive_initial_capital():
+    portfolio_returns = pd.Series(
+        [0.01],
+        index=pd.date_range(
+            "2024-01-01",
+            periods=1,
+            freq="B",
+            tz="UTC",
+        ),
+        name="portfolio_return",
+    )
+
+    with pytest.raises(
+            ValueError,
+            match="Initial capital",
+    ):
+        calculate_portfolio_value(
+            portfolio_returns,
+            initial_capital=0.0,
+        )
