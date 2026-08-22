@@ -8,6 +8,7 @@ from quantportfolio.optimization.constraints import (
     validate_portfolio_constraints,
 )
 from quantportfolio.optimization._utilities import (
+    align_mean_returns,
     build_feasible_initial_weights,
     validate_covariance_matrix,
 )
@@ -21,7 +22,7 @@ from quantportfolio.optimization.scipy import (
 from quantportfolio.portfolio.models import PortfolioWeights
 
 
-def _align_mean_returns(
+def align_mean_returns(
     mean_returns: pd.Series,
     symbols: pd.Index,
 ) -> pd.Series:
@@ -83,7 +84,7 @@ def optimize_maximum_sharpe(
         tolerance=tolerance,
     )
     symbols = aligned_covariance.index
-    aligned_mean_returns = _align_mean_returns(
+    aligned_mean_returns = align_mean_returns(
         mean_returns,
         symbols,
     )

@@ -101,3 +101,40 @@ def build_feasible_initial_weights(
         )
 
     return weights
+
+def align_mean_returns(
+    mean_returns: pd.Series,
+    symbols: pd.Index,
+) -> pd.Series:
+    """
+    Validate and align expected returns to optimization symbols.
+    """
+    if not mean_returns.index.is_unique:
+        raise ValueError(
+            "Mean-return symbols must be unique."
+        )
+
+    if not pd.api.types.is_numeric_dtype(mean_returns):
+        raise ValueError(
+            "Mean returns must be numeric."
+        )
+
+    if mean_returns.isna().any():
+        raise ValueError(
+            "Mean returns cannot contain missing values."
+        )
+
+    if not np.isfinite(mean_returns.to_numpy(dtype=float)).all():
+        raise ValueError(
+            "Mean returns must be finite."
+        )
+
+    if (
+        not symbols.isin(mean_returns.index).all()
+        or not mean_returns.index.isin(symbols).all()
+    ):
+        raise ValueError(
+            "Mean-return and covariance symbols must match."
+        )
+
+    return mean_returns.reindex(symbols)
