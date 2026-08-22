@@ -77,14 +77,26 @@ def validate_covariance_matrix(
 def build_feasible_initial_weights(
     scipy_constraints: ScipyPortfolioConstraints,
     tolerance: float = 1e-12,
+    allocation_order: np.ndarray | None = None,
 ) -> np.ndarray:
     """
     Construct a deterministic fully-invested point within the bounds.
     """
+    number_of_assets = len(scipy_constraints.symbols)
+
+    if allocation_order is None:
+        allocation_order = np.arange(number_of_assets)
+
+    if set(allocation_order) != set(range(number_of_assets)):
+        raise ValueError(
+            "Allocation order must contain each asset exactly once."
+        )
+
     weights = scipy_constraints.bounds.lb.astype(float).copy()
     remaining_weight = 1.0 - weights.sum()
 
-    for index, upper_bound in enumerate(scipy_constraints.bounds.ub):
+    for index in allocation_order:
+        upper_bound = scipy_constraints.bounds.ub[index]
         available_capacity = upper_bound - weights[index]
         allocation = min(remaining_weight, available_capacity)
 
