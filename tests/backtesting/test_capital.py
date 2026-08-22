@@ -2,6 +2,7 @@ import pandas as pd
 import pytest
 
 from quantportfolio.backtesting.capital import (
+    apply_transaction_cost,
     calculate_portfolio_value,
 )
 
@@ -142,4 +143,59 @@ def test_portfolio_value_rejects_non_positive_initial_capital():
         calculate_portfolio_value(
             portfolio_returns,
             initial_capital=0.0,
+        )
+
+def test_apply_transaction_cost_reduces_capital():
+    capital = 1_000.0
+    transaction_cost = 0.001
+
+    capital_after_cost = apply_transaction_cost(
+        capital,
+        transaction_cost,
+    )
+
+    assert capital_after_cost == pytest.approx(999.0)
+
+
+def test_apply_transaction_cost_with_zero_cost_preserves_capital():
+    capital = 1_000.0
+
+    capital_after_cost = apply_transaction_cost(
+        capital,
+        0.0,
+    )
+
+    assert capital_after_cost == pytest.approx(1_000.0)
+
+
+def test_apply_transaction_cost_rejects_non_positive_capital():
+    with pytest.raises(
+        ValueError,
+        match="Capital",
+    ):
+        apply_transaction_cost(
+            0.0,
+            0.001,
+        )
+
+
+def test_apply_transaction_cost_rejects_negative_transaction_cost():
+    with pytest.raises(
+        ValueError,
+        match="Transaction cost",
+    ):
+        apply_transaction_cost(
+            1_000.0,
+            -0.001,
+        )
+
+
+def test_apply_transaction_cost_rejects_transaction_cost_greater_than_one():
+    with pytest.raises(
+        ValueError,
+        match="Transaction cost",
+    ):
+        apply_transaction_cost(
+            1_000.0,
+            1.001,
         )

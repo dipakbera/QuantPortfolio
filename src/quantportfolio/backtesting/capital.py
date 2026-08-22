@@ -3,6 +3,44 @@ from numbers import Real
 
 import pandas as pd
 
+def apply_transaction_cost(
+    capital: float,
+    transaction_cost: float,
+) -> float:
+    """
+    Apply a transaction cost to portfolio capital.
+
+    Transaction cost is expressed as a fraction of portfolio value.
+
+        V_after = V_before * (1 - transaction_cost)
+
+    Transaction cost must be between 0 and 1 inclusive.
+    """
+    if (
+        not isinstance(capital, Real)
+        or isinstance(capital, bool)
+        or not math.isfinite(capital)
+        or capital <= 0
+    ):
+        raise ValueError(
+            "Capital must be a positive finite numeric value."
+        )
+
+    if (
+        not isinstance(transaction_cost, Real)
+        or isinstance(transaction_cost, bool)
+        or not math.isfinite(transaction_cost)
+        or transaction_cost < 0
+        or transaction_cost > 1
+    ):
+        raise ValueError(
+            "Transaction cost must be between 0 and 1."
+        )
+
+    return float(
+        capital * (1.0 - transaction_cost)
+    )
+
 
 def calculate_portfolio_value(
     portfolio_returns: pd.Series,
