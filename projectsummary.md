@@ -778,6 +778,28 @@ Start now with STEP 15 — Portfolio Constraints, beginning with the architectur
 
 
 
+# DATE Aug, 20, 2026
+Resume my QuantPortfolio project from the latest checkpoint.
+
+Project: C:\Users\dipak\PycharmProjects\QuantPortfolio
+Conda environment: quantportfolio
+Python: 3.12.13
+
+Current baseline: 79/79 tests passed.
+Completed: Data Layer, YahooDataSource, Return Engine, Statistics Engine, Portfolio Mathematics, Portfolio Constraints, combined mandate validation, and SciPy constraint adapter.
+
+Next stage: Optimization Engine.
+Start with constrained minimum-variance optimization.
+
+Act as my QuantPortfolio mentor:
+- Explain mathematics and architecture before code.
+- Then provide exact test-first code and file paths together.
+- Preserve symbol-based alignment.
+- Do not silently assume missing financial data.
+- Proceed one step at a time.
+- Create a Git checkpoint after each major component.
+
+
 
 
 
