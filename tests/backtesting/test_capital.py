@@ -4,8 +4,8 @@ import pytest
 from quantportfolio.backtesting.capital import (
     apply_transaction_cost,
     calculate_portfolio_value,
+    calculate_portfolio_value_with_transaction_costs,
 )
-
 
 def test_portfolio_value_compounds_returns_from_initial_capital():
     portfolio_returns = pd.Series(
@@ -199,3 +199,49 @@ def test_apply_transaction_cost_rejects_transaction_cost_greater_than_one():
             1_000.0,
             1.001,
         )
+
+def test_portfolio_value_applies_transaction_cost_before_return():
+    portfolio_returns = pd.Series(
+        [0.10, 0.05],
+        index=pd.DatetimeIndex(
+            [
+                pd.Timestamp("2024-01-02", tz="UTC"),
+                pd.Timestamp("2024-01-03", tz="UTC"),
+            ],
+            name="timestamp",
+        ),
+        name="portfolio_return",
+    )
+
+    transaction_costs = pd.Series(
+        [0.001],
+        index=pd.DatetimeIndex(
+            [
+                pd.Timestamp("2024-01-02", tz="UTC"),
+            ],
+            name="timestamp",
+        ),
+        name="transaction_cost",
+    )
+
+    portfolio_value = (
+        calculate_portfolio_value_with_transaction_costs(
+            portfolio_returns,
+            initial_capital=1_000.0,
+            transaction_costs=transaction_costs,
+        )
+    )
+
+    expected = pd.Series(
+        [
+            999.0 * 1.10,
+            999.0 * 1.10 * 1.05,
+        ],
+        index=portfolio_returns.index,
+        name="portfolio_value",
+    )
+
+    pd.testing.assert_series_equal(
+        portfolio_value,
+        expected,
+    )
