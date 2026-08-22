@@ -79,3 +79,22 @@ def calculate_transaction_cost(
     return float(
         turnover * transaction_cost_rate
     )
+
+def calculate_initial_turnover(
+    new_weights: PortfolioWeights,
+) -> float:
+    """
+    Calculate one-way turnover required to form an initial portfolio.
+
+    With no existing portfolio, every target position must be
+    established from zero.
+
+    Turnover is:
+
+        sum(abs(new_weight))
+    """
+    validate_portfolio_weights(new_weights)
+
+    return float(
+        new_weights.weights.abs().sum()
+    )

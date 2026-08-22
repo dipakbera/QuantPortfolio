@@ -4,6 +4,7 @@ import pytest
 from quantportfolio.backtesting.costs import (
     calculate_transaction_cost,
     calculate_turnover,
+    calculate_initial_turnover,
 )
 from quantportfolio.portfolio.models import PortfolioWeights
 
@@ -185,4 +186,51 @@ def test_transaction_cost_rejects_negative_rate():
             previous_weights,
             new_weights,
             transaction_cost_rate=-0.001,
+        )
+
+def test_initial_turnover_equals_absolute_weight_sum():
+    portfolio_weights = PortfolioWeights(
+        weights=pd.Series(
+            [0.40, 0.60],
+            index=["MSFT", "AAPL"],
+            dtype=float,
+        )
+    )
+
+    turnover = calculate_initial_turnover(
+        portfolio_weights,
+    )
+
+    assert turnover == pytest.approx(1.0)
+
+def test_initial_turnover_is_symbol_independent():
+    portfolio_weights = PortfolioWeights(
+        weights=pd.Series(
+            [0.60, 0.40],
+            index=["AAPL", "MSFT"],
+            dtype=float,
+        )
+    )
+
+    turnover = calculate_initial_turnover(
+        portfolio_weights,
+    )
+
+    assert turnover == pytest.approx(1.0)
+
+def test_initial_turnover_rejects_invalid_weights():
+    portfolio_weights = PortfolioWeights(
+        weights=pd.Series(
+            [0.40, float("nan")],
+            index=["AAPL", "MSFT"],
+            dtype=float,
+        )
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="Portfolio weights",
+    ):
+        calculate_initial_turnover(
+            portfolio_weights,
         )
