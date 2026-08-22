@@ -27,3 +27,21 @@ class OptimizationResult:
     status: int
     message: str
     iterations: int
+
+@dataclass(frozen=True)
+class EfficientFrontierPoint:
+    """
+    One optimized portfolio on the efficient frontier.
+    """
+    target_return: float
+    expected_return: float
+    volatility: float
+    optimization_result: OptimizationResult
+
+
+@dataclass(frozen=True)
+class EfficientFrontier:
+    """
+    Ordered efficient-frontier portfolios from lowest to highest return.
+    """
+    points: tuple[EfficientFrontierPoint, ...]
