@@ -26,19 +26,3 @@ class RebalanceWindow:
     rebalance_timestamp: pd.Timestamp
     holding_start: pd.Timestamp
     holding_end: pd.Timestamp
-
-@dataclass(frozen=True)
-class BacktestResult:
-    """
-    Results produced by a rolling portfolio backtest.
-
-    portfolio_returns and portfolio_value are indexed by
-    holding-period timestamps.
-
-    turnover and transaction_costs are indexed by
-    rebalance timestamps.
-    """
-    portfolio_returns: pd.Series
-    portfolio_value: pd.Series
-    turnover: pd.Series
-    transaction_costs: pd.Series

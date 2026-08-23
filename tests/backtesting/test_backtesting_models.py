@@ -1,7 +1,10 @@
 import pandas as pd
 import pytest
 
-from quantportfolio.backtesting.models import BacktestResult
+# from quantportfolio.backtesting.models import BacktestResult
+from quantportfolio.backtesting.results import (
+    BacktestResult,
+)
 
 def test_backtest_result_stores_backtest_outputs():
     index = pd.date_range(

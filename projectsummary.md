@@ -800,6 +800,333 @@ Act as my QuantPortfolio mentor:
 - Create a Git checkpoint after each major component.
 
 
+# DATE 22 Aug, 2026
+Resume my QuantPortfolio project from the latest checkpoint.
+
+PROJECT
+-------
+Project: C:\Users\dipak\PycharmProjects\QuantPortfolio
+Conda environment: quantportfolio
+Python: 3.12.13
+OS: Windows
+
+PROJECT PURPOSE
+---------------
+QuantPortfolio is a modular quantitative portfolio research platform.
+
+The intended end-user workflow is:
+
+Market Data
+    ↓
+Data Validation / Normalization
+    ↓
+Returns
+    ↓
+Statistics
+    ↓
+Portfolio Mathematics
+    ↓
+Portfolio Constraints
+    ↓
+Optimization
+    ↓
+Efficient Frontier
+    ↓
+Portfolio Selection
+    ↓
+Walk-forward Backtesting
+    ↓
+Risk & Performance Analytics
+    ↓
+Reporting / API / UI
+
+The platform should eventually support NSE stocks as well as other markets through
+provider-specific data sources while keeping the quantitative/optimization layers
+market-agnostic.
+
+CURRENT PROJECT STATUS
+---------------------
+Completed:
+- Data layer and provider architecture
+- YahooDataSource
+- Return engine
+- Statistics engine
+- Portfolio mathematics
+- Portfolio constraints
+- Combined mandate validation
+- SciPy constraint adapter
+- Core optimization engine
+- Constrained minimum-variance optimization
+- Constrained maximum-Sharpe optimization
+- Target-return optimization
+- Target-volatility optimization
+- Efficient frontier generation
+- Frontier portfolio selection
+- Backtesting foundation
+- Rebalance scheduling
+- Look-ahead protection
+- Holding-period portfolio returns
+- Backtest strategy interface
+- Turnover calculation
+- Symbol-aligned turnover
+- Transaction costs
+- Initial portfolio formation
+- Portfolio value calculation
+- BacktestResult
+- Rolling backtest engine
+
+LATEST KNOWN TEST STATUS
+------------------------
+147 tests passed.
+
+IMPORTANT:
+The exact current test count may have changed if I continue development.
+Always run the test suite before deciding the next implementation step.
+
+LATEST GIT HISTORY
+------------------
+The recent checkpoints included:
+
+e3325c9 Add holding-period portfolio return calculation
+13c5f5c Add backtest configuration and rebalance scheduling
+2a45f54 Add efficient frontier portfolio selection
+e06420f Add efficient frontier generation
+be58af0 Add constrained target-volatility optimization
+0121bf0 Add constrained target-return optimization
+cc7190d Extract shared optimization utilities
+e90db0b Add constrained maximum Sharpe optimization
+92896a3 Add optimization result model
+8ca707b Add constrained minimum-variance optimization
+
+WORKING TREE
+------------
+The project may contain modifications to projectsummary.md.
+Do not discard changes automatically.
+
+CURRENT ROADMAP
+---------------
+| Area | Status |
+|------|--------|
+| Data layer and provider architecture | Complete |
+| Return engine | Complete |
+| Statistics engine | Complete |
+| Portfolio mathematics | Complete |
+| Portfolio constraints and SciPy adapter | Complete |
+| Core optimization engine | Complete |
+| Efficient frontier | Complete |
+| Frontier portfolio selection | Complete |
+| Backtesting | In progress |
+| Risk and performance analytics | Remaining |
+| Production hardening | Remaining |
+| Reporting / API / UI | Remaining |
+
+BACKTESTING CURRENT SCOPE
+-------------------------
+Backtesting is the current active development phase.
+
+The backtesting architecture currently includes:
+
+src/quantportfolio/backtesting/
+    models.py
+    validation.py
+    schedule.py
+    returns.py
+    capital.py
+    costs.py
+    engine.py
+    __init__.py
+
+Core models include:
+
+BacktestConfig
+RebalanceWindow
+BacktestResult
+
+The strategy interface is conceptually:
+
+BacktestStrategy = Callable[
+    [ReturnData, RebalanceWindow],
+    PortfolioWeights,
+]
+
+The backtest must remain walk-forward and must NEVER expose future
+holding-period observations to the strategy.
+
+IMPORTANT DESIGN PRINCIPLES
+---------------------------
+1. Explain the mathematics and architecture BEFORE writing code.
+
+2. Use test-first development:
+   - Define the intended behaviour.
+   - Add tests.
+   - Run tests.
+   - Implement the smallest correct change.
+   - Run the full test suite.
+   - Fix regressions.
+   - Only then checkpoint.
+
+3. Proceed ONE logical component at a time.
+
+4. Preserve symbol-based alignment everywhere.
+   Never rely on positional ordering when symbols are available.
+
+5. Never silently assume missing financial data.
+   Missing observations, missing assets, duplicate observations,
+   NaN values, invalid weights, etc. should have explicit behaviour.
+
+6. Do not weaken existing validation merely to make a test pass.
+
+7. Preserve backward compatibility with existing public interfaces unless
+   there is a strong architectural reason to change them.
+
+8. Prefer explicit domain models over loose dictionaries.
+
+9. Keep data, portfolio mathematics, optimization and backtesting layers
+   separated.
+
+10. Avoid premature UI/API work until the quantitative core is complete.
+
+11. After each MAJOR component:
+       - run the complete pytest suite
+       - verify the result
+       - update projectsummary.md if appropriate
+       - create a Git checkpoint commit
+
+12. Never silently change project architecture.
+
+CURRENT DEVELOPMENT PRIORITY
+----------------------------
+Finish Backtesting v1 completely.
+
+The definition of done for Backtesting v1 is:
+
+"Given historical returns, a strategy, portfolio constraints and
+transaction costs, QuantPortfolio can perform a reliable walk-forward
+simulation without look-ahead bias and produce complete, auditable
+portfolio results."
+
+After Backtesting v1 is complete:
+
+NEXT MAJOR PHASE
+----------------
+Risk & Performance Analytics.
+
+Likely scope:
+
+Performance:
+- cumulative return
+- total return
+- annualized return
+- CAGR
+- geometric return
+
+Risk:
+- volatility
+- downside deviation
+- maximum drawdown
+- drawdown duration
+- VaR
+- Expected Shortfall / CVaR
+
+Risk-adjusted performance:
+- Sharpe ratio
+- Sortino ratio
+- Calmar ratio
+- Information ratio
+
+Portfolio risk decomposition:
+- marginal contribution to risk
+- component contribution to risk
+- risk contribution
+
+LONG-TERM PRODUCT VISION
+------------------------
+QuantPortfolio should eventually allow an end user to:
+
+1. Select a universe of stocks/assets.
+2. Select historical data.
+3. Define portfolio constraints.
+4. Select an optimization objective.
+5. Generate a candidate portfolio.
+6. View expected return/risk.
+7. Generate an efficient frontier.
+8. Backtest the strategy.
+9. Include transaction costs.
+10. Analyze drawdowns and risk.
+11. Compare strategies.
+12. Generate reports.
+13. Eventually access the system through an API/UI.
+
+NSE SUPPORT
+-----------
+NSE stocks are an intended future capability.
+
+The architecture should support:
+
+NSE DataSource
+YahooDataSource
+Future data providers
+
+through the existing data-source abstraction.
+
+Important architectural principle:
+
+"NSE is a data/provider concern; portfolio construction and optimization
+are market-agnostic quantitative concerns."
+
+Do NOT create NSE-specific optimization logic.
+
+MENTORING STYLE
+---------------
+Act as my QuantPortfolio mentor.
+
+For every next component:
+
+1. First explain:
+   - Why we need it
+   - End-user value
+   - Mathematical definition
+   - Architectural placement
+   - Important edge cases
+
+2. Then specify:
+   - Exact file path
+   - Exact tests to add/change
+   - Exact implementation
+
+3. Ask me to run the tests when necessary, or provide the exact command.
+
+4. If a test fails:
+   - diagnose the root cause
+   - explain why
+   - provide the minimal correct fix
+   - don't simply patch the assertion
+
+5. Once the component is correct:
+   - run the full suite
+   - confirm test count
+   - update projectsummary.md
+   - create a Git checkpoint
+
+DO NOT jump several components ahead.
+
+FIRST ACTION
+------------
+Before implementing anything:
+
+1. Inspect the current repository structure.
+2. Inspect git status.
+3. Inspect the latest git log.
+4. Run the complete test suite.
+5. Determine exactly where the project currently stands.
+6. Identify the NEXT logical backtesting component.
+7. Explain its mathematics and architecture first.
+8. Then proceed test-first.
+
+Do not assume that the previous test count or Git commit is still current.
+Verify everything from the repository.
+
+
 
 
 

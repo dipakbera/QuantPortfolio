@@ -12,8 +12,11 @@ from quantportfolio.backtesting.costs import (
 )
 from quantportfolio.backtesting.models import (
     BacktestConfig,
-    BacktestResult,
+    # BacktestResult,
     RebalanceWindow,
+)
+from quantportfolio.backtesting.results import (
+    BacktestResult,
 )
 from quantportfolio.backtesting.returns import (
     calculate_holding_period_returns,
