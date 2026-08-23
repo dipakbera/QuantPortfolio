@@ -27,6 +27,17 @@ def test_backtest_result_stores_backtest_outputs():
         name="portfolio_value",
     )
 
+    portfolio_weights = pd.DataFrame(
+        {
+            "AAPL": [0.5],
+            "MSFT": [0.5],
+        },
+        index=pd.DatetimeIndex(
+            [index[0]],
+            name="timestamp",
+        ),
+    )
+
     turnover = pd.Series(
         [1.0],
         index=pd.DatetimeIndex(
@@ -47,6 +58,7 @@ def test_backtest_result_stores_backtest_outputs():
         portfolio_value=portfolio_value,
         turnover=turnover,
         transaction_costs=transaction_costs,
+        portfolio_weights=portfolio_weights,
     )
 
     pd.testing.assert_series_equal(
@@ -57,6 +69,11 @@ def test_backtest_result_stores_backtest_outputs():
     pd.testing.assert_series_equal(
         result.portfolio_value,
         portfolio_value,
+    )
+
+    pd.testing.assert_frame_equal(
+        result.portfolio_weights,
+        portfolio_weights,
     )
 
     pd.testing.assert_series_equal(

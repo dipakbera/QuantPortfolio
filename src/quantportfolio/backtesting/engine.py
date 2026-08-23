@@ -12,7 +12,6 @@ from quantportfolio.backtesting.costs import (
 )
 from quantportfolio.backtesting.models import (
     BacktestConfig,
-    # BacktestResult,
     RebalanceWindow,
 )
 from quantportfolio.backtesting.results import (
@@ -47,8 +46,9 @@ def run_backtest(
     1. Extract only the estimation-period return observations.
     2. Pass those observations and the window to the strategy.
     3. Obtain portfolio weights from the strategy.
-    4. Calculate turnover and transaction cost.
-    5. Calculate holding-period portfolio returns.
+    4. Record the portfolio weights.
+    5. Calculate turnover and transaction cost.
+    6. Calculate holding-period portfolio returns.
 
     Transaction costs are applied to capital before the return
     observed at the rebalance timestamp.
@@ -66,6 +66,7 @@ def run_backtest(
     )
 
     portfolio_return_periods: list[pd.Series] = []
+    portfolio_weight_periods: list[pd.Series] = []
 
     turnover_values: list[float] = []
     transaction_cost_values: list[float] = []
@@ -99,9 +100,19 @@ def run_backtest(
             window,
         )
 
+        portfolio_weight_periods.append(
+            portfolio_weights.weights.rename(
+                window.rebalance_timestamp
+            )
+        )
+
         if previous_weights is None:
             turnover = calculate_initial_turnover(
                 portfolio_weights,
+            )
+
+            transaction_cost = (
+                turnover * config.transaction_cost_rate
             )
         else:
             turnover = calculate_turnover(
@@ -109,9 +120,11 @@ def run_backtest(
                 portfolio_weights,
             )
 
-        transaction_cost = (
-            turnover * config.transaction_cost_rate
-        )
+            transaction_cost = calculate_transaction_cost(
+                previous_weights,
+                portfolio_weights,
+                config.transaction_cost_rate,
+            )
 
         holding_returns = calculate_holding_period_returns(
             return_data,
@@ -149,6 +162,12 @@ def run_backtest(
 
     portfolio_returns.name = "portfolio_return"
 
+    portfolio_weights = pd.DataFrame(
+        portfolio_weight_periods
+    ).sort_index(axis=1)
+
+    portfolio_weights.index.name = "timestamp"
+
     rebalance_index = pd.DatetimeIndex(
         rebalance_timestamps,
         name="timestamp",
@@ -179,6 +198,7 @@ def run_backtest(
     return BacktestResult(
         portfolio_returns=portfolio_returns,
         portfolio_value=portfolio_value,
+        portfolio_weights=portfolio_weights,
         turnover=turnover,
         transaction_costs=transaction_costs,
     )

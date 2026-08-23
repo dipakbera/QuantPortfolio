@@ -121,9 +121,28 @@ def test_run_backtest_executes_strategy_for_each_rebalance_window():
         name="portfolio_return",
     )
 
+    expected_weights = pd.DataFrame(
+        {
+            "AAPL": [0.60, 0.25],
+            "MSFT": [0.40, 0.75],
+        },
+        index=pd.DatetimeIndex(
+            [
+                timestamps[2],
+                timestamps[4],
+            ],
+            name="timestamp",
+        ),
+    )
+
     pd.testing.assert_series_equal(
         result.portfolio_returns,
         expected_returns,
+    )
+
+    pd.testing.assert_frame_equal(
+        result.portfolio_weights,
+        expected_weights,
     )
 
     assert len(observed_windows) == 2
@@ -153,6 +172,7 @@ def test_run_backtest_executes_strategy_for_each_rebalance_window():
             estimation_data.frame["timestamp"].max()
             < window.rebalance_timestamp
         )
+
 
 def test_run_backtest_applies_initial_transaction_cost_before_returns():
     timestamps = pd.date_range(
@@ -260,6 +280,17 @@ def test_run_backtest_applies_initial_transaction_cost_before_returns():
         name="transaction_cost",
     )
 
+    expected_weights = pd.DataFrame(
+        {
+            "AAPL": [0.50],
+            "MSFT": [0.50],
+        },
+        index=pd.DatetimeIndex(
+            [timestamps[2]],
+            name="timestamp",
+        ),
+    )
+
     pd.testing.assert_series_equal(
         result.portfolio_returns,
         expected_returns,
@@ -278,4 +309,9 @@ def test_run_backtest_applies_initial_transaction_cost_before_returns():
     pd.testing.assert_series_equal(
         result.transaction_costs,
         expected_transaction_costs,
+    )
+
+    pd.testing.assert_frame_equal(
+        result.portfolio_weights,
+        expected_weights,
     )
