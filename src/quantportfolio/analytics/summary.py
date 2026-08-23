@@ -1,0 +1,63 @@
+from quantportfolio.analytics.models import (
+    PerformanceSummary,
+)
+from quantportfolio.analytics.performance import (
+    calculate_annualized_return,
+    calculate_maximum_drawdown,
+    calculate_total_return,
+)
+from quantportfolio.analytics.risk import (
+    calculate_annualized_volatility,
+    calculate_sharpe_ratio,
+)
+from quantportfolio.backtesting.results import (
+    BacktestResult,
+)
+
+
+def calculate_performance_summary(
+    result: BacktestResult,
+    risk_free_rate: float = 0.0,
+    observations_per_year: float = 252,
+) -> PerformanceSummary:
+    """
+    Calculate a consolidated performance summary for a backtest.
+
+    The summary combines portfolio return, annualized return,
+    volatility, Sharpe ratio, and maximum drawdown.
+    """
+    if not isinstance(result, BacktestResult):
+        raise ValueError(
+            "Result must be a BacktestResult."
+        )
+
+    total_return = calculate_total_return(
+        result.portfolio_returns
+    )
+
+    annualized_return = calculate_annualized_return(
+        result.portfolio_returns
+    )
+
+    annualized_volatility = calculate_annualized_volatility(
+        result.portfolio_returns,
+        observations_per_year=observations_per_year,
+    )
+
+    sharpe_ratio = calculate_sharpe_ratio(
+        result.portfolio_returns,
+        risk_free_rate=risk_free_rate,
+        observations_per_year=observations_per_year,
+    )
+
+    maximum_drawdown = calculate_maximum_drawdown(
+        result.portfolio_value
+    )
+
+    return PerformanceSummary(
+        total_return=total_return,
+        annualized_return=annualized_return,
+        annualized_volatility=annualized_volatility,
+        sharpe_ratio=sharpe_ratio,
+        maximum_drawdown=maximum_drawdown,
+    )
