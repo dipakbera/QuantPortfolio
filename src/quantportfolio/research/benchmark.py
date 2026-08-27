@@ -2,6 +2,8 @@ import pandas as pd
 
 from quantportfolio.analytics.benchmark import (
     align_portfolio_and_benchmark_returns,
+    calculate_alpha,
+    calculate_beta,
     calculate_information_ratio,
     calculate_tracking_error,
 )
@@ -28,10 +30,6 @@ def _build_wealth_index(
 ) -> pd.Series:
     """
     Build a normalized wealth index from periodic returns.
-
-    The initial capital is normalized to 1.0 because drawdown
-    depends on relative wealth changes rather than the absolute
-    starting capital.
     """
 
     if (returns <= -1.0).any():
@@ -100,9 +98,8 @@ def compare_with_benchmark(
     """
     Compare a backtested portfolio with benchmark returns.
 
-    Portfolio and benchmark returns are first aligned to their
-    common timestamps. All performance and relative metrics are
-    calculated over exactly the same observation period.
+    Portfolio and benchmark returns are aligned to common
+    timestamps before all metrics are calculated.
     """
 
     if not isinstance(
@@ -155,14 +152,26 @@ def compare_with_benchmark(
         ),
     )
 
-    information_ratio = (
-        calculate_information_ratio(
-            aligned_portfolio,
-            aligned_benchmark,
-            observations_per_year=(
-                observations_per_year
-            ),
-        )
+    information_ratio = calculate_information_ratio(
+        aligned_portfolio,
+        aligned_benchmark,
+        observations_per_year=(
+            observations_per_year
+        ),
+    )
+
+    beta = calculate_beta(
+        aligned_portfolio,
+        aligned_benchmark,
+    )
+
+    alpha = calculate_alpha(
+        aligned_portfolio,
+        aligned_benchmark,
+        risk_free_rate=risk_free_rate,
+        observations_per_year=(
+            observations_per_year
+        ),
     )
 
     excess_total_return = float(
@@ -182,4 +191,6 @@ def compare_with_benchmark(
         ),
         tracking_error=tracking_error,
         information_ratio=information_ratio,
+        alpha=alpha,
+        beta=beta,
     )

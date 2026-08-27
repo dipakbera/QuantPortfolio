@@ -44,25 +44,6 @@ class BenchmarkComparisonResult:
     """
     Comparison of a backtested portfolio with a benchmark over
     their common observation period.
-
-    portfolio_performance:
-        Performance and risk metrics for the portfolio over the
-        aligned comparison period.
-
-    benchmark_performance:
-        Performance and risk metrics for the benchmark over the
-        same aligned comparison period.
-
-    excess_total_return:
-        Portfolio compounded total return minus benchmark
-        compounded total return.
-
-    tracking_error:
-        Annualized volatility of periodic active returns.
-
-    information_ratio:
-        Annualized mean active return divided by annualized
-        tracking error.
     """
 
     portfolio_performance: PerformanceSummary
@@ -70,3 +51,5 @@ class BenchmarkComparisonResult:
     excess_total_return: float
     tracking_error: float
     information_ratio: float
+    alpha: float
+    beta: float

@@ -478,3 +478,38 @@ def test_compare_with_benchmark_rejects_single_overlapping_observation():
             research,
             benchmark,
         )
+
+def test_compare_with_benchmark_calculates_beta():
+    research = _build_research_result()
+
+    benchmark = _build_benchmark_returns(
+        research.backtest.portfolio_returns.index
+    )
+
+    result = compare_with_benchmark(
+        research,
+        benchmark,
+    )
+
+    assert isinstance(
+        result.beta,
+        float,
+    )
+
+
+def test_compare_with_benchmark_calculates_alpha():
+    research = _build_research_result()
+
+    benchmark = _build_benchmark_returns(
+        research.backtest.portfolio_returns.index
+    )
+
+    result = compare_with_benchmark(
+        research,
+        benchmark,
+    )
+
+    assert isinstance(
+        result.alpha,
+        float,
+    )

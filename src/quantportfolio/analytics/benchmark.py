@@ -286,3 +286,161 @@ def calculate_information_ratio(
         annualized_active_return
         / tracking_error
     )
+
+
+def calculate_beta(
+    portfolio_returns: pd.Series,
+    benchmark_returns: pd.Series,
+) -> float:
+    """
+    Calculate portfolio beta relative to a benchmark.
+
+    Beta is:
+
+        covariance(portfolio, benchmark)
+        --------------------------------
+              variance(benchmark)
+
+    Returns are first aligned to common timestamps.
+    """
+
+    (
+        aligned_portfolio,
+        aligned_benchmark,
+    ) = align_portfolio_and_benchmark_returns(
+        portfolio_returns,
+        benchmark_returns,
+    )
+
+    if len(aligned_portfolio) < 2:
+        raise ValueError(
+            "Beta requires at least two observations."
+        )
+
+    benchmark_variance = float(
+        aligned_benchmark.var(
+            ddof=1
+        )
+    )
+
+    if math.isclose(
+        benchmark_variance,
+        0.0,
+        rel_tol=0.0,
+        abs_tol=1e-15,
+    ):
+        raise ValueError(
+            "Beta cannot be calculated when "
+            "benchmark variance is zero."
+        )
+
+    covariance = float(
+        aligned_portfolio.cov(
+            aligned_benchmark
+        )
+    )
+
+    return float(
+        covariance
+        / benchmark_variance
+    )
+
+
+def calculate_alpha(
+    portfolio_returns: pd.Series,
+    benchmark_returns: pd.Series,
+    risk_free_rate: Real = 0.0,
+    observations_per_year: Real = 252,
+) -> float:
+    """
+    Calculate annualized Jensen-style alpha.
+
+    The supplied risk-free rate is interpreted as an annual
+    rate and converted to an equivalent periodic rate.
+
+    Periodic alpha is:
+
+        mean(Rp - Rf)
+        - beta * mean(Rb - Rf)
+
+    Annualized alpha is:
+
+        periodic_alpha * observations_per_year
+    """
+
+    if (
+        not isinstance(
+            risk_free_rate,
+            Real,
+        )
+        or isinstance(
+            risk_free_rate,
+            bool,
+        )
+        or not math.isfinite(
+            risk_free_rate
+        )
+    ):
+        raise ValueError(
+            "Risk-free rate must be a finite "
+            "numeric value."
+        )
+
+    if risk_free_rate <= -1.0:
+        raise ValueError(
+            "Risk-free rate must be greater than -1."
+        )
+
+    _validate_observations_per_year(
+        observations_per_year
+    )
+
+    (
+        aligned_portfolio,
+        aligned_benchmark,
+    ) = align_portfolio_and_benchmark_returns(
+        portfolio_returns,
+        benchmark_returns,
+    )
+
+    if len(aligned_portfolio) < 2:
+        raise ValueError(
+            "Alpha requires at least two observations."
+        )
+
+    beta = calculate_beta(
+        aligned_portfolio,
+        aligned_benchmark,
+    )
+
+    periodic_risk_free_rate = float(
+        (
+            1.0 + risk_free_rate
+        )
+        ** (
+            1.0
+            / observations_per_year
+        )
+        - 1.0
+    )
+
+    portfolio_excess_returns = (
+        aligned_portfolio
+        - periodic_risk_free_rate
+    )
+
+    benchmark_excess_returns = (
+        aligned_benchmark
+        - periodic_risk_free_rate
+    )
+
+    periodic_alpha = float(
+        portfolio_excess_returns.mean()
+        - beta
+        * benchmark_excess_returns.mean()
+    )
+
+    return float(
+        periodic_alpha
+        * observations_per_year
+    )
