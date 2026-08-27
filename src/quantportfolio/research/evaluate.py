@@ -1,70 +1,15 @@
-from quantportfolio.analytics.models import (
-    PerformanceSummary,
-    TradingSummary,
+from quantportfolio.analytics.summary import (
+    calculate_performance_summary,
 )
-from quantportfolio.analytics.performance import (
-    calculate_annualized_return,
-    calculate_maximum_drawdown,
-    calculate_total_return,
+from quantportfolio.analytics.trading import (
+    calculate_trading_summary,
 )
-from quantportfolio.analytics.risk import (
-    calculate_annualized_volatility,
-    calculate_sharpe_ratio,
+from quantportfolio.backtesting.results import (
+    BacktestResult,
 )
-from quantportfolio.backtesting.results import BacktestResult
-
-from quantportfolio.research.models import ResearchResult
-
-
-def calculate_performance_summary(
-    result: BacktestResult,
-    risk_free_rate: float = 0.0,
-    observations_per_year: int = 252,
-) -> PerformanceSummary:
-    """
-    Calculate performance and risk metrics from a backtest.
-    """
-
-    return PerformanceSummary(
-        total_return=calculate_total_return(
-            result.portfolio_returns
-        ),
-        annualized_return=calculate_annualized_return(
-            result.portfolio_returns
-        ),
-        annualized_volatility=calculate_annualized_volatility(
-            result.portfolio_returns,
-            observations_per_year,
-        ),
-        sharpe_ratio=calculate_sharpe_ratio(
-            result.portfolio_returns,
-            risk_free_rate=risk_free_rate,
-            observations_per_year=observations_per_year,
-        ),
-        maximum_drawdown=calculate_maximum_drawdown(
-            result.portfolio_value
-        ),
-    )
-
-
-def calculate_trading_summary(
-    result: BacktestResult,
-) -> TradingSummary:
-    """
-    Calculate trading activity metrics from a backtest.
-    """
-
-    return TradingSummary(
-        total_turnover=float(
-            result.turnover.sum()
-        ),
-        average_turnover=float(
-            result.turnover.mean()
-        ),
-        total_transaction_costs=float(
-            result.transaction_costs.sum()
-        ),
-    )
+from quantportfolio.research.models import (
+    ResearchResult,
+)
 
 
 def evaluate_backtest(
@@ -75,7 +20,18 @@ def evaluate_backtest(
     """
     Evaluate a completed backtest and return a complete
     research result.
+
+    Performance and trading calculations are delegated to the
+    canonical analytics layer.
     """
+
+    if not isinstance(
+        result,
+        BacktestResult,
+    ):
+        raise ValueError(
+            "Result must be a BacktestResult."
+        )
 
     performance = calculate_performance_summary(
         result,
@@ -83,7 +39,9 @@ def evaluate_backtest(
         observations_per_year=observations_per_year,
     )
 
-    trading = calculate_trading_summary(result)
+    trading = calculate_trading_summary(
+        result,
+    )
 
     return ResearchResult(
         backtest=result,

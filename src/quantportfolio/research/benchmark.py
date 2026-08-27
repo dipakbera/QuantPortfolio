@@ -1,0 +1,185 @@
+import pandas as pd
+
+from quantportfolio.analytics.benchmark import (
+    align_portfolio_and_benchmark_returns,
+    calculate_information_ratio,
+    calculate_tracking_error,
+)
+from quantportfolio.analytics.models import (
+    PerformanceSummary,
+)
+from quantportfolio.analytics.performance import (
+    calculate_annualized_return,
+    calculate_maximum_drawdown,
+    calculate_total_return,
+)
+from quantportfolio.analytics.risk import (
+    calculate_annualized_volatility,
+    calculate_sharpe_ratio,
+)
+from quantportfolio.research.models import (
+    BenchmarkComparisonResult,
+    ResearchResult,
+)
+
+
+def _build_wealth_index(
+    returns: pd.Series,
+) -> pd.Series:
+    """
+    Build a normalized wealth index from periodic returns.
+
+    The initial capital is normalized to 1.0 because drawdown
+    depends on relative wealth changes rather than the absolute
+    starting capital.
+    """
+
+    if (returns <= -1.0).any():
+        raise ValueError(
+            "Returns must be greater than -1."
+        )
+
+    wealth = (
+        1.0 + returns
+    ).cumprod()
+
+    wealth.name = "portfolio_value"
+
+    return wealth
+
+
+def _calculate_performance(
+    returns: pd.Series,
+    risk_free_rate: float,
+    observations_per_year: int,
+) -> PerformanceSummary:
+    """
+    Calculate performance metrics for an aligned return series.
+    """
+
+    wealth = _build_wealth_index(
+        returns
+    )
+
+    return PerformanceSummary(
+        total_return=calculate_total_return(
+            returns
+        ),
+        annualized_return=calculate_annualized_return(
+            returns
+        ),
+        annualized_volatility=(
+            calculate_annualized_volatility(
+                returns,
+                observations_per_year=(
+                    observations_per_year
+                ),
+            )
+        ),
+        sharpe_ratio=calculate_sharpe_ratio(
+            returns,
+            risk_free_rate=risk_free_rate,
+            observations_per_year=(
+                observations_per_year
+            ),
+        ),
+        maximum_drawdown=(
+            calculate_maximum_drawdown(
+                wealth
+            )
+        ),
+    )
+
+
+def compare_with_benchmark(
+    research_result: ResearchResult,
+    benchmark_returns: pd.Series,
+    risk_free_rate: float = 0.0,
+    observations_per_year: int = 252,
+) -> BenchmarkComparisonResult:
+    """
+    Compare a backtested portfolio with benchmark returns.
+
+    Portfolio and benchmark returns are first aligned to their
+    common timestamps. All performance and relative metrics are
+    calculated over exactly the same observation period.
+    """
+
+    if not isinstance(
+        research_result,
+        ResearchResult,
+    ):
+        raise ValueError(
+            "Research result must be a ResearchResult."
+        )
+
+    (
+        aligned_portfolio,
+        aligned_benchmark,
+    ) = align_portfolio_and_benchmark_returns(
+        research_result.backtest.portfolio_returns,
+        benchmark_returns,
+    )
+
+    if len(aligned_portfolio) < 2:
+        raise ValueError(
+            "Benchmark comparison requires at least "
+            "two overlapping observations."
+        )
+
+    portfolio_performance = (
+        _calculate_performance(
+            aligned_portfolio,
+            risk_free_rate=risk_free_rate,
+            observations_per_year=(
+                observations_per_year
+            ),
+        )
+    )
+
+    benchmark_performance = (
+        _calculate_performance(
+            aligned_benchmark,
+            risk_free_rate=risk_free_rate,
+            observations_per_year=(
+                observations_per_year
+            ),
+        )
+    )
+
+    tracking_error = calculate_tracking_error(
+        aligned_portfolio,
+        aligned_benchmark,
+        observations_per_year=(
+            observations_per_year
+        ),
+    )
+
+    information_ratio = (
+        calculate_information_ratio(
+            aligned_portfolio,
+            aligned_benchmark,
+            observations_per_year=(
+                observations_per_year
+            ),
+        )
+    )
+
+    excess_total_return = float(
+        portfolio_performance.total_return
+        - benchmark_performance.total_return
+    )
+
+    return BenchmarkComparisonResult(
+        portfolio_performance=(
+            portfolio_performance
+        ),
+        benchmark_performance=(
+            benchmark_performance
+        ),
+        excess_total_return=(
+            excess_total_return
+        ),
+        tracking_error=tracking_error,
+        information_ratio=information_ratio,
+    )
