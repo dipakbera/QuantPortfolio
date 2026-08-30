@@ -17,7 +17,9 @@ from quantportfolio.analytics.performance import (
 )
 from quantportfolio.analytics.risk import (
     calculate_annualized_volatility,
+    calculate_downside_deviation,
     calculate_sharpe_ratio,
+    calculate_sortino_ratio,
 )
 from quantportfolio.research.models import (
     BenchmarkComparisonResult,
@@ -59,12 +61,36 @@ def _calculate_performance(
         returns
     )
 
+    downside_deviation = (
+        calculate_downside_deviation(
+            returns,
+            minimum_acceptable_return=(
+                risk_free_rate
+            ),
+            observations_per_year=(
+                observations_per_year
+            ),
+        )
+    )
+
+    sortino_ratio = calculate_sortino_ratio(
+        returns,
+        minimum_acceptable_return=(
+            risk_free_rate
+        ),
+        observations_per_year=(
+            observations_per_year
+        ),
+    )
+
     return PerformanceSummary(
         total_return=calculate_total_return(
             returns
         ),
-        annualized_return=calculate_annualized_return(
-            returns
+        annualized_return=(
+            calculate_annualized_return(
+                returns
+            )
         ),
         annualized_volatility=(
             calculate_annualized_volatility(
@@ -81,6 +107,10 @@ def _calculate_performance(
                 observations_per_year
             ),
         ),
+        downside_deviation=(
+            downside_deviation
+        ),
+        sortino_ratio=sortino_ratio,
         maximum_drawdown=(
             calculate_maximum_drawdown(
                 wealth

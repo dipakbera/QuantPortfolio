@@ -3,6 +3,202 @@ from numbers import Real
 
 import pandas as pd
 
+def calculate_downside_deviation(
+    returns: pd.Series,
+    minimum_acceptable_return: float = 0.0,
+    observations_per_year: float = 252,
+) -> float:
+    """
+    Calculate annualized downside deviation.
+
+    minimum_acceptable_return is expressed as an annual rate.
+
+    The annual target is converted to its equivalent periodic
+    rate before downside deviations are calculated.
+
+    Only observations below the periodic target contribute to
+    downside deviation.
+    """
+
+    if not isinstance(
+        returns,
+        pd.Series,
+    ):
+        raise ValueError(
+            "Returns must be a pandas Series."
+        )
+
+    if returns.empty:
+        raise ValueError(
+            "Returns cannot be empty."
+        )
+
+    if not pd.api.types.is_numeric_dtype(
+        returns
+    ):
+        raise ValueError(
+            "Returns must be numeric."
+        )
+
+    if returns.isna().any():
+        raise ValueError(
+            "Returns cannot contain missing values."
+        )
+
+    if not returns.map(
+        math.isfinite
+    ).all():
+        raise ValueError(
+            "Returns must contain only finite values."
+        )
+
+    if (
+        not isinstance(
+            minimum_acceptable_return,
+            Real,
+        )
+        or isinstance(
+            minimum_acceptable_return,
+            bool,
+        )
+        or not math.isfinite(
+            minimum_acceptable_return
+        )
+    ):
+        raise ValueError(
+            "Minimum acceptable return must be "
+            "a finite numeric value."
+        )
+
+    if minimum_acceptable_return <= -1.0:
+        raise ValueError(
+            "Minimum acceptable return must be "
+            "greater than -1."
+        )
+
+    if (
+        not isinstance(
+            observations_per_year,
+            Real,
+        )
+        or isinstance(
+            observations_per_year,
+            bool,
+        )
+        or not math.isfinite(
+            observations_per_year
+        )
+        or observations_per_year <= 0.0
+    ):
+        raise ValueError(
+            "Observations per year must be "
+            "a positive finite numeric value."
+        )
+
+    periodic_target = (
+        (
+            1.0
+            + float(
+                minimum_acceptable_return
+            )
+        )
+        ** (
+            1.0
+            / float(
+                observations_per_year
+            )
+        )
+        - 1.0
+    )
+
+    deviations = (
+        returns.astype(float)
+        - periodic_target
+    )
+
+    downside = deviations.clip(
+        upper=0.0
+    )
+
+    periodic_downside_deviation = (
+        float(
+            (
+                downside.pow(2)
+            ).mean()
+        )
+        ** 0.5
+    )
+
+    return float(
+        periodic_downside_deviation
+        * math.sqrt(
+            float(
+                observations_per_year
+            )
+        )
+    )
+
+
+def calculate_sortino_ratio(
+    returns: pd.Series,
+    minimum_acceptable_return: float = 0.0,
+    observations_per_year: float = 252,
+) -> float:
+    """
+    Calculate the annualized Sortino ratio.
+
+    minimum_acceptable_return is expressed as an annual rate.
+
+    Sortino ratio:
+
+        (
+            annualized portfolio return
+            - annual minimum acceptable return
+        )
+        / annualized downside deviation
+    """
+
+    downside_deviation = (
+        calculate_downside_deviation(
+            returns,
+            minimum_acceptable_return=(
+                minimum_acceptable_return
+            ),
+            observations_per_year=(
+                observations_per_year
+            ),
+        )
+    )
+
+    if downside_deviation == 0.0:
+        raise ValueError(
+            "Downside deviation cannot be zero."
+        )
+
+    annualized_return = float(
+        (
+            1.0
+            + returns.astype(float)
+        ).prod()
+        ** (
+            float(
+                observations_per_year
+            )
+            / len(returns)
+        )
+        - 1.0
+    )
+
+    return float(
+        (
+            annualized_return
+            - float(
+                minimum_acceptable_return
+            )
+        )
+        / downside_deviation
+    )
+
 
 def _validate_returns(
     returns: pd.Series,

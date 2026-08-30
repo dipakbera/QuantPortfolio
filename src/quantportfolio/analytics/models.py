@@ -11,6 +11,8 @@ class PerformanceSummary:
     annualized_return: float
     annualized_volatility: float
     sharpe_ratio: float
+    downside_deviation: float
+    sortino_ratio: float
     maximum_drawdown: float
 
 

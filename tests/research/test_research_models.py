@@ -44,11 +44,13 @@ def test_research_result_stores_outputs():
     )
 
     performance = PerformanceSummary(
-        total_return=0.0302,
-        annualized_return=0.20,
+        total_return=0.10,
+        annualized_return=0.12,
         annualized_volatility=0.15,
-        sharpe_ratio=1.2,
-        maximum_drawdown=-0.05,
+        sharpe_ratio=0.80,
+        downside_deviation=0.10,
+        sortino_ratio=1.20,
+        maximum_drawdown=-0.08,
     )
 
     trading = TradingSummary(
