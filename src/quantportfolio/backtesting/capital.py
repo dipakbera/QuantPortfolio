@@ -202,3 +202,151 @@ def calculate_portfolio_value_with_transaction_costs(
     )
 
     return portfolio_value
+
+def calculate_net_portfolio_returns(
+    portfolio_returns: pd.Series,
+    transaction_costs: pd.Series,
+) -> pd.Series:
+    """
+    Calculate portfolio returns net of transaction costs.
+
+    Transaction costs are expressed as fractions of portfolio
+    capital and are applied before the gross portfolio return
+    observed at the same timestamp.
+
+    At a transaction-cost timestamp:
+
+        net_return =
+            (1 - transaction_cost)
+            * (1 + gross_return)
+            - 1
+
+    At all other timestamps:
+
+        net_return = gross_return
+
+    The resulting return series compounds to the same portfolio
+    value produced by
+    calculate_portfolio_value_with_transaction_costs().
+    """
+
+    if not isinstance(
+        portfolio_returns,
+        pd.Series,
+    ):
+        raise ValueError(
+            "Portfolio returns must be a pandas Series."
+        )
+
+    if portfolio_returns.empty:
+        raise ValueError(
+            "Portfolio returns cannot be empty."
+        )
+
+    if not pd.api.types.is_numeric_dtype(
+        portfolio_returns
+    ):
+        raise ValueError(
+            "Portfolio returns must be numeric."
+        )
+
+    if portfolio_returns.isna().any():
+        raise ValueError(
+            "Portfolio returns cannot contain missing values."
+        )
+
+    if not portfolio_returns.map(
+        math.isfinite
+    ).all():
+        raise ValueError(
+            "Portfolio returns must contain only finite values."
+        )
+
+    if not isinstance(
+        transaction_costs,
+        pd.Series,
+    ):
+        raise ValueError(
+            "Transaction costs must be a pandas Series."
+        )
+
+    if transaction_costs.isna().any():
+        raise ValueError(
+            "Transaction costs cannot contain missing values."
+        )
+
+    if not pd.api.types.is_numeric_dtype(
+        transaction_costs
+    ):
+        raise ValueError(
+            "Transaction costs must be numeric."
+        )
+
+    if not transaction_costs.map(
+        math.isfinite
+    ).all():
+        raise ValueError(
+            "Transaction costs must contain only finite values."
+        )
+
+    if (
+        transaction_costs < 0.0
+    ).any():
+        raise ValueError(
+            "Transaction costs cannot be negative."
+        )
+
+    if (
+        transaction_costs > 1.0
+    ).any():
+        raise ValueError(
+            "Transaction costs cannot exceed 1."
+        )
+
+    if transaction_costs.index.has_duplicates:
+        raise ValueError(
+            "Transaction cost timestamps must be unique."
+        )
+
+    if not transaction_costs.index.isin(
+        portfolio_returns.index
+    ).all():
+        raise ValueError(
+            "Transaction cost timestamps must exist "
+            "in the portfolio return series."
+        )
+
+    net_returns = (
+        portfolio_returns
+        .astype(float)
+        .copy()
+    )
+
+    for timestamp, transaction_cost in (
+        transaction_costs.items()
+    ):
+        gross_return = float(
+            portfolio_returns.loc[
+                timestamp
+            ]
+        )
+
+        net_returns.loc[
+            timestamp
+        ] = (
+            (
+                1.0
+                - float(transaction_cost)
+            )
+            * (
+                1.0
+                + gross_return
+            )
+            - 1.0
+        )
+
+    net_returns.name = (
+        "net_portfolio_return"
+    )
+
+    return net_returns

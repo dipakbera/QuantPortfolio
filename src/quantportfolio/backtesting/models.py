@@ -2,6 +2,8 @@ from dataclasses import dataclass
 
 import pandas as pd
 
+from quantportfolio.portfolio.models import PortfolioWeights
+
 
 @dataclass(frozen=True)
 class BacktestConfig:
@@ -26,3 +28,22 @@ class RebalanceWindow:
     rebalance_timestamp: pd.Timestamp
     holding_start: pd.Timestamp
     holding_end: pd.Timestamp
+
+
+@dataclass(frozen=True)
+class HoldingPeriodResult:
+    """
+    Result of holding a portfolio without trading during one
+    backtest holding window.
+
+    portfolio_returns:
+        Periodic portfolio returns generated using the portfolio
+        weights that actually exist at the start of each period.
+
+    ending_weights:
+        Portfolio weights after asset returns have caused the
+        initial target weights to drift.
+    """
+
+    portfolio_returns: pd.Series
+    ending_weights: PortfolioWeights

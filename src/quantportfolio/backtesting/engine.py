@@ -5,6 +5,7 @@ import pandas as pd
 from quantportfolio.backtesting.capital import (
     calculate_portfolio_value_with_transaction_costs,
 )
+
 from quantportfolio.backtesting.costs import (
     calculate_initial_turnover,
     calculate_transaction_cost,
@@ -18,7 +19,7 @@ from quantportfolio.backtesting.results import (
     BacktestResult,
 )
 from quantportfolio.backtesting.returns import (
-    calculate_holding_period_returns,
+    calculate_holding_period_result,
 )
 from quantportfolio.backtesting.schedule import (
     build_rebalance_schedule,
@@ -43,12 +44,22 @@ def run_backtest(
 
     For each rebalance window:
 
-    1. Extract only the estimation-period return observations.
-    2. Pass those observations and the window to the strategy.
-    3. Obtain portfolio weights from the strategy.
-    4. Record the portfolio weights.
-    5. Calculate turnover and transaction cost.
-    6. Calculate holding-period portfolio returns.
+    1. Extract only estimation-period observations.
+    2. Pass them and the window to the strategy.
+    3. Obtain target portfolio weights.
+    4. Record the target weights.
+    5. Calculate turnover against the actual pre-rebalance
+       portfolio weights.
+    6. Apply transaction costs.
+    7. Hold the target portfolio without trading during the
+       holding period.
+    8. Record portfolio returns and ending drifted weights.
+
+    Initial turnover represents portfolio formation from cash.
+
+    On later rebalances, turnover is calculated between the
+    portfolio weights produced by market drift during the
+    previous holding period and the new target weights.
 
     Transaction costs are applied to capital before the return
     observed at the rebalance timestamp.
@@ -56,6 +67,7 @@ def run_backtest(
     The strategy is never given observations from the future
     holding period.
     """
+
     schedule = build_rebalance_schedule(
         return_data.frame["timestamp"]
         .drop_duplicates()
@@ -72,7 +84,7 @@ def run_backtest(
     transaction_cost_values: list[float] = []
     rebalance_timestamps: list[pd.Timestamp] = []
 
-    previous_weights: PortfolioWeights | None = None
+    pre_rebalance_weights: PortfolioWeights | None = None
 
     for window in schedule:
         estimation_frame = return_data.frame.loc[
@@ -95,56 +107,66 @@ def run_backtest(
             frame=estimation_frame
         )
 
-        portfolio_weights = strategy(
+        target_weights = strategy(
             estimation_data,
             window,
         )
 
         portfolio_weight_periods.append(
-            portfolio_weights.weights.rename(
+            target_weights.weights.rename(
                 window.rebalance_timestamp
             )
         )
 
-        if previous_weights is None:
+        if pre_rebalance_weights is None:
             turnover = calculate_initial_turnover(
-                portfolio_weights,
+                target_weights,
             )
 
             transaction_cost = (
-                turnover * config.transaction_cost_rate
+                turnover
+                * config.transaction_cost_rate
             )
         else:
             turnover = calculate_turnover(
-                previous_weights,
-                portfolio_weights,
+                pre_rebalance_weights,
+                target_weights,
             )
 
             transaction_cost = calculate_transaction_cost(
-                previous_weights,
-                portfolio_weights,
+                pre_rebalance_weights,
+                target_weights,
                 config.transaction_cost_rate,
             )
 
-        holding_returns = calculate_holding_period_returns(
-            return_data,
-            portfolio_weights,
-            window,
+
+        holding_result = calculate_holding_period_result(
+            return_data=return_data,
+            portfolio_weights=target_weights,
+            window=window,
         )
 
         portfolio_return_periods.append(
-            holding_returns
+            holding_result.portfolio_returns
         )
 
         rebalance_timestamps.append(
             window.rebalance_timestamp
         )
-        turnover_values.append(turnover)
+
+        turnover_values.append(
+            turnover
+        )
+
         transaction_cost_values.append(
             transaction_cost
         )
 
-        previous_weights = portfolio_weights
+        # These are the actual weights present immediately
+        # before the next rebalance after market drift.
+        pre_rebalance_weights = (
+            holding_result.ending_weights
+        )
 
     if not portfolio_return_periods:
         raise ValueError(
@@ -160,13 +182,17 @@ def run_backtest(
             "Backtest produced duplicate portfolio return timestamps."
         )
 
-    portfolio_returns.name = "portfolio_return"
+    portfolio_returns.name = (
+        "portfolio_return"
+    )
 
     portfolio_weights = pd.DataFrame(
         portfolio_weight_periods
     ).sort_index(axis=1)
 
-    portfolio_weights.index.name = "timestamp"
+    portfolio_weights.index.name = (
+        "timestamp"
+    )
 
     rebalance_index = pd.DatetimeIndex(
         rebalance_timestamps,
@@ -186,6 +212,7 @@ def run_backtest(
         name="transaction_cost",
         dtype=float,
     )
+
 
     portfolio_value = (
         calculate_portfolio_value_with_transaction_costs(

@@ -1,6 +1,9 @@
 import pandas as pd
 import pytest
 
+from quantportfolio.analytics.performance import (
+    calculate_total_return,
+)
 from quantportfolio.backtesting.results import BacktestResult
 from quantportfolio.research.evaluate import (
     calculate_performance_summary,
@@ -73,8 +76,12 @@ def test_calculate_performance_summary(
         observations_per_year=252,
     )
 
+    expected_total_return = calculate_total_return(
+        backtest_result.net_portfolio_returns
+    )
+
     assert result.total_return == pytest.approx(
-        (1.01 * 1.02 * 0.99 * 1.03) - 1.0
+        expected_total_return
     )
 
     assert result.annualized_return > 0.0
@@ -99,7 +106,10 @@ def test_calculate_performance_summary_respects_risk_free_rate(
         risk_free_rate=0.05,
     )
 
-    assert positive_rf.sharpe_ratio < zero_rf.sharpe_ratio
+    assert (
+        positive_rf.sharpe_ratio
+        < zero_rf.sharpe_ratio
+    )
 
 
 def test_calculate_trading_summary(
@@ -117,8 +127,9 @@ def test_calculate_trading_summary(
         0.55
     )
 
-    assert result.total_transaction_costs == pytest.approx(
-        0.0011
+    assert (
+        result.total_transaction_costs
+        == pytest.approx(0.0011)
     )
 
 
@@ -129,18 +140,30 @@ def test_evaluate_backtest(
         backtest_result
     )
 
+    expected_total_return = calculate_total_return(
+        backtest_result.net_portfolio_returns
+    )
+
     assert result.backtest is backtest_result
 
-    assert result.performance.total_return == pytest.approx(
-        (1.01 * 1.02 * 0.99 * 1.03) - 1.0
+    assert (
+        result.performance.total_return
+        == pytest.approx(
+            expected_total_return
+        )
     )
 
-    assert result.performance.annualized_volatility > 0.0
-
-    assert result.trading.total_turnover == pytest.approx(
-        1.10
+    assert (
+        result.performance.annualized_volatility
+        > 0.0
     )
 
-    assert result.trading.total_transaction_costs == pytest.approx(
-        0.0011
+    assert (
+        result.trading.total_turnover
+        == pytest.approx(1.10)
+    )
+
+    assert (
+        result.trading.total_transaction_costs
+        == pytest.approx(0.0011)
     )

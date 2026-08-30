@@ -12,7 +12,9 @@ from quantportfolio.analytics.report import (
 from quantportfolio.backtesting.results import (
     BacktestResult,
 )
-
+from quantportfolio.analytics.performance import (
+    calculate_total_return,
+)
 
 def test_calculate_portfolio_report_combines_performance_and_trading():
     return_index = pd.DatetimeIndex(
@@ -92,8 +94,8 @@ def test_calculate_portfolio_report_combines_performance_and_trading():
         TradingSummary,
     )
 
-    expected_total_return = (
-        1.01 * 1.02 * 0.99 * 1.03 - 1.0
+    expected_total_return = calculate_total_return(
+        result.net_portfolio_returns
     )
 
     assert report.performance.total_return == pytest.approx(

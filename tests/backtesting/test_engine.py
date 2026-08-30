@@ -108,7 +108,12 @@ def test_run_backtest_executes_strategy_for_each_rebalance_window():
     )
 
     expected_returns = pd.Series(
-        [0.014, 0.016, 0.04, 0.0325],
+        [
+            0.014,
+            0.015976331360946745,
+            0.04,
+            0.0325,
+        ],
         index=pd.DatetimeIndex(
             [
                 timestamps[2],
@@ -314,4 +319,185 @@ def test_run_backtest_applies_initial_transaction_cost_before_returns():
     pd.testing.assert_frame_equal(
         result.portfolio_weights,
         expected_weights,
+    )
+
+def test_run_backtest_returns_net_portfolio_returns():
+    timestamps = pd.date_range(
+        "2024-01-01",
+        periods=4,
+        freq="B",
+        tz="UTC",
+    )
+
+    return_data = ReturnData(
+        frame=pd.DataFrame(
+            {
+                "timestamp": [
+                    timestamps[0],
+                    timestamps[0],
+                    timestamps[1],
+                    timestamps[1],
+                    timestamps[2],
+                    timestamps[2],
+                    timestamps[3],
+                    timestamps[3],
+                ],
+                "symbol": [
+                    "AAPL",
+                    "MSFT",
+                    "AAPL",
+                    "MSFT",
+                    "AAPL",
+                    "MSFT",
+                    "AAPL",
+                    "MSFT",
+                ],
+                "return": [
+                    0.01,
+                    0.01,
+                    0.02,
+                    0.02,
+                    0.10,
+                    0.10,
+                    0.05,
+                    0.05,
+                ],
+            }
+        )
+    )
+
+    config = BacktestConfig(
+        initial_capital=1_000.0,
+        lookback_observations=2,
+        rebalance_interval=2,
+        transaction_cost_rate=0.001,
+    )
+
+    def strategy(
+        estimation_data: ReturnData,
+        window: RebalanceWindow,
+    ) -> PortfolioWeights:
+        return PortfolioWeights(
+            weights=pd.Series(
+                [0.50, 0.50],
+                index=["AAPL", "MSFT"],
+                dtype=float,
+            )
+        )
+
+    result = run_backtest(
+        return_data=return_data,
+        config=config,
+        strategy=strategy,
+    )
+
+    expected = pd.Series(
+        [
+            (1.0 - 0.001)
+            * (1.0 + 0.10)
+            - 1.0,
+            0.05,
+        ],
+        index=pd.DatetimeIndex(
+            [
+                timestamps[2],
+                timestamps[3],
+            ],
+            name="timestamp",
+        ),
+        name="net_portfolio_return",
+        dtype=float,
+    )
+
+    pd.testing.assert_series_equal(
+        result.net_portfolio_returns,
+        expected,
+    )
+
+
+def test_net_portfolio_returns_compound_to_portfolio_value():
+    timestamps = pd.date_range(
+        "2024-01-01",
+        periods=4,
+        freq="B",
+        tz="UTC",
+    )
+
+    return_data = ReturnData(
+        frame=pd.DataFrame(
+            {
+                "timestamp": [
+                    timestamps[0],
+                    timestamps[0],
+                    timestamps[1],
+                    timestamps[1],
+                    timestamps[2],
+                    timestamps[2],
+                    timestamps[3],
+                    timestamps[3],
+                ],
+                "symbol": [
+                    "AAPL",
+                    "MSFT",
+                    "AAPL",
+                    "MSFT",
+                    "AAPL",
+                    "MSFT",
+                    "AAPL",
+                    "MSFT",
+                ],
+                "return": [
+                    0.01,
+                    0.01,
+                    0.02,
+                    0.02,
+                    0.10,
+                    0.10,
+                    0.05,
+                    0.05,
+                ],
+            }
+        )
+    )
+
+    config = BacktestConfig(
+        initial_capital=1_000.0,
+        lookback_observations=2,
+        rebalance_interval=2,
+        transaction_cost_rate=0.001,
+    )
+
+    def strategy(
+        estimation_data: ReturnData,
+        window: RebalanceWindow,
+    ) -> PortfolioWeights:
+        return PortfolioWeights(
+            weights=pd.Series(
+                [0.50, 0.50],
+                index=["AAPL", "MSFT"],
+                dtype=float,
+            )
+        )
+
+    result = run_backtest(
+        return_data=return_data,
+        config=config,
+        strategy=strategy,
+    )
+
+    value_from_net_returns = (
+        config.initial_capital
+        * (
+            1.0
+            + result.net_portfolio_returns
+        ).cumprod()
+    )
+
+    value_from_net_returns.name = (
+        "portfolio_value"
+    )
+
+    pd.testing.assert_series_equal(
+        value_from_net_returns,
+        result.portfolio_value,
     )

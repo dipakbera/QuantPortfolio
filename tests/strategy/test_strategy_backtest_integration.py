@@ -389,23 +389,6 @@ def test_initial_strategy_formation_generates_turnover():
     )
 
 
-def test_equal_weight_strategy_has_zero_subsequent_turnover():
-    result = run_backtest(
-        return_data=_build_return_data(),
-        config=_build_config(),
-        strategy=EqualWeightStrategy(),
-    )
-
-    subsequent_turnover = (
-        result.turnover.iloc[1:]
-    )
-
-    assert subsequent_turnover.tolist() == pytest.approx(
-        [0.0] * len(subsequent_turnover),
-        abs=1e-12,
-    )
-
-
 def test_initial_transaction_cost_reflects_strategy_formation():
     config = _build_config()
 
@@ -423,7 +406,23 @@ def test_initial_transaction_cost_reflects_strategy_formation():
     )
 
 
-def test_equal_weight_strategy_has_zero_subsequent_transaction_costs():
+def test_equal_weight_strategy_has_rebalance_turnover_after_weight_drift():
+    result = run_backtest(
+        return_data=_build_return_data(),
+        config=_build_config(),
+        strategy=EqualWeightStrategy(),
+    )
+
+    subsequent_turnover = (
+        result.turnover.iloc[1:]
+    )
+
+    assert (
+        subsequent_turnover > 0.0
+    ).any()
+
+
+def test_equal_weight_strategy_incurs_transaction_cost_after_weight_drift():
     result = run_backtest(
         return_data=_build_return_data(),
         config=_build_config(),
@@ -434,7 +433,6 @@ def test_equal_weight_strategy_has_zero_subsequent_transaction_costs():
         result.transaction_costs.iloc[1:]
     )
 
-    assert subsequent_costs.tolist() == pytest.approx(
-        [0.0] * len(subsequent_costs),
-        abs=1e-12,
-    )
+    assert (
+        subsequent_costs > 0.0
+    ).any()

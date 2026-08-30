@@ -98,6 +98,8 @@ def compare_with_benchmark(
     """
     Compare a backtested portfolio with benchmark returns.
 
+    Portfolio performance is measured net of transaction costs.
+
     Portfolio and benchmark returns are aligned to common
     timestamps before all metrics are calculated.
     """
@@ -114,7 +116,7 @@ def compare_with_benchmark(
         aligned_portfolio,
         aligned_benchmark,
     ) = align_portfolio_and_benchmark_returns(
-        research_result.backtest.portfolio_returns,
+        research_result.backtest.net_portfolio_returns,
         benchmark_returns,
     )
 

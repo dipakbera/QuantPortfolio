@@ -21,37 +21,53 @@ def calculate_performance_summary(
     observations_per_year: float = 252,
 ) -> PerformanceSummary:
     """
-    Calculate a consolidated performance summary for a backtest.
+    Calculate a consolidated net-of-transaction-cost
+    performance summary for a backtest.
 
-    The summary combines portfolio return, annualized return,
-    volatility, Sharpe ratio, and maximum drawdown.
+    Total return, annualized return, volatility, and Sharpe
+    ratio are calculated from net portfolio returns.
+
+    Maximum drawdown is calculated from the net portfolio
+    value path.
     """
     if not isinstance(result, BacktestResult):
         raise ValueError(
             "Result must be a BacktestResult."
         )
 
+    net_returns = (
+        result.net_portfolio_returns
+    )
+
     total_return = calculate_total_return(
-        result.portfolio_returns
+        net_returns
     )
 
     annualized_return = calculate_annualized_return(
-        result.portfolio_returns
+        net_returns
     )
 
-    annualized_volatility = calculate_annualized_volatility(
-        result.portfolio_returns,
-        observations_per_year=observations_per_year,
+    annualized_volatility = (
+        calculate_annualized_volatility(
+            net_returns,
+            observations_per_year=(
+                observations_per_year
+            ),
+        )
     )
 
     sharpe_ratio = calculate_sharpe_ratio(
-        result.portfolio_returns,
+        net_returns,
         risk_free_rate=risk_free_rate,
-        observations_per_year=observations_per_year,
+        observations_per_year=(
+            observations_per_year
+        ),
     )
 
-    maximum_drawdown = calculate_maximum_drawdown(
-        result.portfolio_value
+    maximum_drawdown = (
+        calculate_maximum_drawdown(
+            result.portfolio_value
+        )
     )
 
     return PerformanceSummary(
