@@ -18,6 +18,12 @@ from quantportfolio.analytics.summary import (
 from quantportfolio.analytics.trading import (
     calculate_trading_summary,
 )
+from quantportfolio.analytics.models import (
+    RiskDecomposition,
+)
+from quantportfolio.analytics.risk_decomposition import (
+    calculate_risk_decomposition,
+)
 
 
 __all__ = [

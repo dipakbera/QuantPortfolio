@@ -50,7 +50,11 @@ def test_research_result_stores_outputs():
         sharpe_ratio=0.80,
         downside_deviation=0.10,
         sortino_ratio=1.20,
+        calmar_ratio=1.50,
+        historical_var=0.04,
+        historical_cvar=0.06,
         maximum_drawdown=-0.08,
+        maximum_drawdown_duration=5,
     )
 
     trading = TradingSummary(

@@ -13,7 +13,11 @@ def test_performance_summary_stores_metrics():
         sharpe_ratio=0.80,
         downside_deviation=0.10,
         sortino_ratio=1.20,
+        calmar_ratio=1.50,
+        historical_var=0.04,
+        historical_cvar=0.06,
         maximum_drawdown=-0.08,
+        maximum_drawdown_duration=5,
     )
 
     assert result.total_return == 0.10
@@ -22,7 +26,11 @@ def test_performance_summary_stores_metrics():
     assert result.sharpe_ratio == 0.80
     assert result.downside_deviation == 0.10
     assert result.sortino_ratio == 1.20
+    assert result.calmar_ratio == 1.50
+    assert result.historical_var == 0.04
+    assert result.historical_cvar == 0.06
     assert result.maximum_drawdown == -0.08
+    assert result.maximum_drawdown_duration == 5
 
 
 def test_trading_summary_stores_metrics():
@@ -45,7 +53,11 @@ def test_portfolio_report_stores_components():
         sharpe_ratio=0.80,
         downside_deviation=0.10,
         sortino_ratio=1.20,
+        calmar_ratio=1.50,
+        historical_var=0.04,
+        historical_cvar=0.06,
         maximum_drawdown=-0.08,
+        maximum_drawdown_duration=5,
     )
 
     trading = TradingSummary(

@@ -3,6 +3,11 @@ from numbers import Real
 
 import pandas as pd
 
+from quantportfolio.analytics.performance import (
+    calculate_annualized_return,
+    calculate_maximum_drawdown,
+)
+
 def calculate_downside_deviation(
     returns: pd.Series,
     minimum_acceptable_return: float = 0.0,
@@ -334,4 +339,282 @@ def calculate_sharpe_ratio(
     return float(
         (annualized_return - risk_free_rate)
         / volatility
+    )
+
+def calculate_calmar_ratio(
+    returns: pd.Series,
+) -> float:
+    """
+    Calculate the Calmar ratio.
+
+    Calmar ratio:
+
+        annualized return
+        -----------------
+        absolute maximum drawdown
+
+    Maximum drawdown is calculated from the normalized wealth
+    path implied by the supplied periodic returns.
+    """
+
+    if not isinstance(
+        returns,
+        pd.Series,
+    ):
+        raise ValueError(
+            "Returns must be a pandas Series."
+        )
+
+    if returns.empty:
+        raise ValueError(
+            "Returns cannot be empty."
+        )
+
+    if not pd.api.types.is_numeric_dtype(
+        returns
+    ):
+        raise ValueError(
+            "Returns must be numeric."
+        )
+
+    if returns.isna().any():
+        raise ValueError(
+            "Returns cannot contain missing values."
+        )
+
+    if not returns.map(
+        math.isfinite
+    ).all():
+        raise ValueError(
+            "Returns must contain only finite values."
+        )
+
+    if (
+        returns.astype(float)
+        <= -1.0
+    ).any():
+        raise ValueError(
+            "Returns must be greater than -1."
+        )
+
+    wealth = (
+        1.0
+        + returns.astype(float)
+    ).cumprod()
+
+    wealth.name = "portfolio_value"
+
+    annualized_return = (
+        calculate_annualized_return(
+            returns.astype(float)
+        )
+    )
+
+    maximum_drawdown = (
+        calculate_maximum_drawdown(
+            wealth
+        )
+    )
+
+    if maximum_drawdown == 0.0:
+        raise ValueError(
+            "Maximum drawdown cannot be zero."
+        )
+
+    return float(
+        annualized_return
+        / abs(maximum_drawdown)
+    )
+
+def calculate_historical_var(
+    returns: pd.Series,
+    confidence_level: float = 0.95,
+) -> float:
+    """
+    Calculate historical Value at Risk.
+
+    VaR is reported as a positive loss magnitude.
+
+    For example, with confidence_level=0.95, the 5th
+    percentile of observed returns is used.
+
+    If that lower-tail quantile is positive, VaR is zero.
+    """
+
+    if not isinstance(
+        returns,
+        pd.Series,
+    ):
+        raise ValueError(
+            "Returns must be a pandas Series."
+        )
+
+    if returns.empty:
+        raise ValueError(
+            "Returns cannot be empty."
+        )
+
+    if not pd.api.types.is_numeric_dtype(
+        returns
+    ):
+        raise ValueError(
+            "Returns must be numeric."
+        )
+
+    if returns.isna().any():
+        raise ValueError(
+            "Returns cannot contain missing values."
+        )
+
+    if not returns.map(
+        math.isfinite
+    ).all():
+        raise ValueError(
+            "Returns must contain only finite values."
+        )
+
+    if (
+        not isinstance(
+            confidence_level,
+            Real,
+        )
+        or isinstance(
+            confidence_level,
+            bool,
+        )
+        or not math.isfinite(
+            confidence_level
+        )
+        or confidence_level <= 0.0
+        or confidence_level >= 1.0
+    ):
+        raise ValueError(
+            "Confidence level must be a finite numeric "
+            "value strictly between 0 and 1."
+        )
+
+    tail_probability = (
+        1.0
+        - float(confidence_level)
+    )
+
+    tail_quantile = float(
+        returns
+        .astype(float)
+        .quantile(
+            tail_probability
+        )
+    )
+
+    return float(
+        max(
+            0.0,
+            -tail_quantile,
+        )
+    )
+
+def calculate_historical_cvar(
+    returns: pd.Series,
+    confidence_level: float = 0.95,
+) -> float:
+    """
+    Calculate historical Conditional Value at Risk
+    (Expected Shortfall).
+
+    CVaR is reported as a positive loss magnitude.
+
+    The historical lower-tail quantile determines the
+    loss threshold. All observations at or below that
+    threshold are included in the tail average.
+    """
+
+    if not isinstance(
+        returns,
+        pd.Series,
+    ):
+        raise ValueError(
+            "Returns must be a pandas Series."
+        )
+
+    if returns.empty:
+        raise ValueError(
+            "Returns cannot be empty."
+        )
+
+    if not pd.api.types.is_numeric_dtype(
+        returns
+    ):
+        raise ValueError(
+            "Returns must be numeric."
+        )
+
+    if returns.isna().any():
+        raise ValueError(
+            "Returns cannot contain missing values."
+        )
+
+    if not returns.map(
+        math.isfinite
+    ).all():
+        raise ValueError(
+            "Returns must contain only finite values."
+        )
+
+    if (
+        not isinstance(
+            confidence_level,
+            Real,
+        )
+        or isinstance(
+            confidence_level,
+            bool,
+        )
+        or not math.isfinite(
+            confidence_level
+        )
+        or confidence_level <= 0.0
+        or confidence_level >= 1.0
+    ):
+        raise ValueError(
+            "Confidence level must be a finite numeric "
+            "value strictly between 0 and 1."
+        )
+
+    tail_probability = (
+        1.0
+        - float(confidence_level)
+    )
+
+    threshold = float(
+        returns
+        .astype(float)
+        .quantile(
+            tail_probability
+        )
+    )
+
+    tail_returns = (
+        returns
+        .astype(float)
+        .loc[
+            returns.astype(float)
+            <= threshold
+        ]
+    )
+
+    if tail_returns.empty:
+        raise ValueError(
+            "Historical CVaR requires at least "
+            "one tail observation."
+        )
+
+    average_tail_return = float(
+        tail_returns.mean()
+    )
+
+    return float(
+        max(
+            0.0,
+            -average_tail_return,
+        )
     )

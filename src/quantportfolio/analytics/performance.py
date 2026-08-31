@@ -3,6 +3,85 @@ from numbers import Real
 
 import pandas as pd
 
+def calculate_maximum_drawdown_duration(
+    portfolio_value: pd.Series,
+) -> int:
+    """
+    Calculate maximum drawdown duration in observations.
+
+    Drawdown duration is the number of consecutive observations
+    for which portfolio value remains below its previously
+    achieved running maximum.
+
+    A recovery to the previous maximum resets the duration.
+
+    If the portfolio remains underwater at the end of the
+    series, the unfinished drawdown is included.
+    """
+
+    if not isinstance(
+        portfolio_value,
+        pd.Series,
+    ):
+        raise ValueError(
+            "Portfolio value must be a pandas Series."
+        )
+
+    if portfolio_value.empty:
+        raise ValueError(
+            "Portfolio value cannot be empty."
+        )
+
+    if not pd.api.types.is_numeric_dtype(
+        portfolio_value
+    ):
+        raise ValueError(
+            "Portfolio value must be numeric."
+        )
+
+    if portfolio_value.isna().any():
+        raise ValueError(
+            "Portfolio value cannot contain missing values."
+        )
+
+    if not portfolio_value.map(
+        math.isfinite
+    ).all():
+        raise ValueError(
+            "Portfolio value must contain only finite values."
+        )
+
+    if (
+        portfolio_value.astype(float)
+        <= 0.0
+    ).any():
+        raise ValueError(
+            "Portfolio value must contain only positive values."
+        )
+
+    values = portfolio_value.astype(float)
+
+    running_peak = values.cummax()
+
+    underwater = (
+        values < running_peak
+    )
+
+    current_duration = 0
+    maximum_duration = 0
+
+    for is_underwater in underwater:
+        if is_underwater:
+            current_duration += 1
+
+            maximum_duration = max(
+                maximum_duration,
+                current_duration,
+            )
+        else:
+            current_duration = 0
+
+    return maximum_duration
 
 def _validate_numeric_series(
     values: pd.Series,

@@ -13,6 +13,7 @@ from quantportfolio.analytics.models import (
 from quantportfolio.analytics.performance import (
     calculate_annualized_return,
     calculate_maximum_drawdown,
+    calculate_maximum_drawdown_duration,
     calculate_total_return,
 )
 from quantportfolio.analytics.risk import (
@@ -20,6 +21,9 @@ from quantportfolio.analytics.risk import (
     calculate_downside_deviation,
     calculate_sharpe_ratio,
     calculate_sortino_ratio,
+    calculate_calmar_ratio,
+    calculate_historical_var,
+    calculate_historical_cvar,
 )
 from quantportfolio.research.models import (
     BenchmarkComparisonResult,
@@ -52,6 +56,7 @@ def _calculate_performance(
     returns: pd.Series,
     risk_free_rate: float,
     observations_per_year: int,
+    confidence_level: float,
 ) -> PerformanceSummary:
     """
     Calculate performance metrics for an aligned return series.
@@ -83,14 +88,32 @@ def _calculate_performance(
         ),
     )
 
+    calmar_ratio = calculate_calmar_ratio(
+        returns
+    )
+
+    maximum_drawdown_duration = (
+        calculate_maximum_drawdown_duration(
+            wealth
+        )
+    )
+
+    historical_var = calculate_historical_var(
+        returns,
+        confidence_level=confidence_level,
+    )
+
+    historical_cvar = calculate_historical_cvar(
+        returns,
+        confidence_level=confidence_level,
+    )
+
     return PerformanceSummary(
         total_return=calculate_total_return(
             returns
         ),
-        annualized_return=(
-            calculate_annualized_return(
-                returns
-            )
+        annualized_return=calculate_annualized_return(
+            returns
         ),
         annualized_volatility=(
             calculate_annualized_volatility(
@@ -107,14 +130,18 @@ def _calculate_performance(
                 observations_per_year
             ),
         ),
-        downside_deviation=(
-            downside_deviation
-        ),
+        downside_deviation=downside_deviation,
         sortino_ratio=sortino_ratio,
+        calmar_ratio=calmar_ratio,
+        historical_var=historical_var,
+        historical_cvar=historical_cvar,
         maximum_drawdown=(
             calculate_maximum_drawdown(
                 wealth
             )
+        ),
+        maximum_drawdown_duration=(
+            maximum_drawdown_duration
         ),
     )
 
@@ -124,6 +151,7 @@ def compare_with_benchmark(
     benchmark_returns: pd.Series,
     risk_free_rate: float = 0.0,
     observations_per_year: int = 252,
+    confidence_level: float = 0.95,
 ) -> BenchmarkComparisonResult:
     """
     Compare a backtested portfolio with benchmark returns.
@@ -156,24 +184,18 @@ def compare_with_benchmark(
             "two overlapping observations."
         )
 
-    portfolio_performance = (
-        _calculate_performance(
-            aligned_portfolio,
-            risk_free_rate=risk_free_rate,
-            observations_per_year=(
-                observations_per_year
-            ),
-        )
+    portfolio_performance = _calculate_performance(
+        aligned_portfolio,
+        risk_free_rate=risk_free_rate,
+        observations_per_year=observations_per_year,
+        confidence_level=confidence_level,
     )
 
-    benchmark_performance = (
-        _calculate_performance(
-            aligned_benchmark,
-            risk_free_rate=risk_free_rate,
-            observations_per_year=(
-                observations_per_year
-            ),
-        )
+    benchmark_performance = _calculate_performance(
+        aligned_benchmark,
+        risk_free_rate=risk_free_rate,
+        observations_per_year=observations_per_year,
+        confidence_level=confidence_level,
     )
 
     tracking_error = calculate_tracking_error(

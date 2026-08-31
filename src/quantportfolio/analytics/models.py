@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+import pandas as pd
 
 
 @dataclass(frozen=True)
@@ -13,8 +14,23 @@ class PerformanceSummary:
     sharpe_ratio: float
     downside_deviation: float
     sortino_ratio: float
+    calmar_ratio: float
+    historical_var: float
+    historical_cvar: float
     maximum_drawdown: float
+    maximum_drawdown_duration: int
 
+
+@dataclass(frozen=True)
+class RiskDecomposition:
+    """
+    Structured asset-level portfolio risk decomposition.
+    """
+
+    portfolio_volatility: float
+    marginal_contributions: pd.Series
+    component_contributions: pd.Series
+    percentage_contributions: pd.Series
 
 @dataclass(frozen=True)
 class TradingSummary:

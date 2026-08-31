@@ -92,3 +92,10 @@ def test_calculate_performance_summary_combines_metrics():
     assert summary.annualized_volatility > 0
     assert summary.sharpe_ratio != 0
     assert summary.maximum_drawdown < 0
+    assert summary.annualized_volatility > 0.0
+    assert summary.maximum_drawdown < 0.0
+
+    assert (
+            summary.historical_cvar
+            >= summary.historical_var
+    )
