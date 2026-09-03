@@ -494,3 +494,121 @@ def test_mean_return_strategy_is_callable():
     strategy = MeanReturnStrategy()
 
     assert callable(strategy)
+
+def test_mean_return_strategy_preserves_maximum_weight_after_projection():
+    timestamps = pd.date_range(
+        "2024-01-01",
+        periods=3,
+        freq="B",
+    )
+
+    return_data = ReturnData(
+        frame=pd.DataFrame(
+            {
+                "timestamp": [
+                    timestamps[0],
+                    timestamps[0],
+                    timestamps[1],
+                    timestamps[1],
+                    timestamps[2],
+                    timestamps[2],
+                ],
+                "symbol": [
+                    "AAPL",
+                    "MSFT",
+                    "AAPL",
+                    "MSFT",
+                    "AAPL",
+                    "MSFT",
+                ],
+                "return": [
+                    0.30,
+                    0.01,
+                    0.30,
+                    0.01,
+                    0.30,
+                    0.01,
+                ],
+            }
+        )
+    )
+
+    strategy = MeanReturnStrategy(
+        config=StrategyConfig(
+            min_weight=0.0,
+            max_weight=0.60,
+        )
+    )
+
+    result = strategy(
+        return_data,
+        _build_window(),
+    )
+
+    assert (
+        result.weights <= 0.60 + 1e-8
+    ).all()
+
+    assert result.weights.sum() == pytest.approx(
+        1.0,
+        abs=1e-8,
+    )
+
+def test_mean_return_strategy_preserves_minimum_weight_after_projection():
+    timestamps = pd.date_range(
+        "2024-01-01",
+        periods=3,
+        freq="B",
+    )
+
+    return_data = ReturnData(
+        frame=pd.DataFrame(
+            {
+                "timestamp": [
+                    timestamps[0],
+                    timestamps[0],
+                    timestamps[1],
+                    timestamps[1],
+                    timestamps[2],
+                    timestamps[2],
+                ],
+                "symbol": [
+                    "AAPL",
+                    "MSFT",
+                    "AAPL",
+                    "MSFT",
+                    "AAPL",
+                    "MSFT",
+                ],
+                "return": [
+                    0.30,
+                    0.01,
+                    0.30,
+                    0.01,
+                    0.30,
+                    0.01,
+                ],
+            }
+        )
+    )
+
+    strategy = MeanReturnStrategy(
+        config=StrategyConfig(
+            min_weight=0.20,
+            max_weight=1.0,
+        )
+    )
+
+    result = strategy(
+        return_data,
+        _build_window(),
+    )
+
+    assert (
+        result.weights >= 0.20 - 1e-8
+    ).all()
+
+    assert result.weights.sum() == pytest.approx(
+        1.0,
+        abs=1e-8,
+    )

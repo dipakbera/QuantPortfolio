@@ -56,7 +56,10 @@ def calculate_performance_summary(
 
     annualized_return = (
         calculate_annualized_return(
-            net_returns
+            net_returns,
+            observations_per_year=(
+                observations_per_year
+            ),
         )
     )
 
@@ -112,7 +115,10 @@ def calculate_performance_summary(
     )
 
     calmar_ratio = calculate_calmar_ratio(
-        net_returns
+        net_returns,
+        observations_per_year=(
+            observations_per_year
+        ),
     )
 
     historical_var = calculate_historical_var(

@@ -149,6 +149,29 @@ def validate_strategy_config(
             "Risk-free rate must be finite."
         )
 
+    if not isinstance(
+        config.observations_per_year,
+        Real,
+    ) or isinstance(
+        config.observations_per_year,
+        bool,
+    ):
+        raise ValueError(
+            "Observations per year must be numeric."
+        )
+
+    if not math.isfinite(
+        config.observations_per_year
+    ):
+        raise ValueError(
+            "Observations per year must be finite."
+        )
+
+    if config.observations_per_year <= 0:
+        raise ValueError(
+            "Observations per year must be positive."
+        )
+
 
 def validate_strategy_output(
     portfolio_weights: PortfolioWeights,

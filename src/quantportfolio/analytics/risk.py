@@ -25,37 +25,9 @@ def calculate_downside_deviation(
     downside deviation.
     """
 
-    if not isinstance(
-        returns,
-        pd.Series,
-    ):
-        raise ValueError(
-            "Returns must be a pandas Series."
-        )
-
-    if returns.empty:
-        raise ValueError(
-            "Returns cannot be empty."
-        )
-
-    if not pd.api.types.is_numeric_dtype(
+    _validate_returns(
         returns
-    ):
-        raise ValueError(
-            "Returns must be numeric."
-        )
-
-    if returns.isna().any():
-        raise ValueError(
-            "Returns cannot contain missing values."
-        )
-
-    if not returns.map(
-        math.isfinite
-    ).all():
-        raise ValueError(
-            "Returns must contain only finite values."
-        )
+    )
 
     if (
         not isinstance(
@@ -343,6 +315,7 @@ def calculate_sharpe_ratio(
 
 def calculate_calmar_ratio(
     returns: pd.Series,
+    observations_per_year: float = 252,
 ) -> float:
     """
     Calculate the Calmar ratio.
@@ -357,37 +330,9 @@ def calculate_calmar_ratio(
     path implied by the supplied periodic returns.
     """
 
-    if not isinstance(
-        returns,
-        pd.Series,
-    ):
-        raise ValueError(
-            "Returns must be a pandas Series."
-        )
-
-    if returns.empty:
-        raise ValueError(
-            "Returns cannot be empty."
-        )
-
-    if not pd.api.types.is_numeric_dtype(
+    _validate_returns(
         returns
-    ):
-        raise ValueError(
-            "Returns must be numeric."
-        )
-
-    if returns.isna().any():
-        raise ValueError(
-            "Returns cannot contain missing values."
-        )
-
-    if not returns.map(
-        math.isfinite
-    ).all():
-        raise ValueError(
-            "Returns must contain only finite values."
-        )
+    )
 
     if (
         returns.astype(float)
@@ -406,7 +351,10 @@ def calculate_calmar_ratio(
 
     annualized_return = (
         calculate_annualized_return(
-            returns.astype(float)
+            returns.astype(float),
+            observations_per_year=(
+                observations_per_year
+            ),
         )
     )
 
@@ -441,37 +389,9 @@ def calculate_historical_var(
     If that lower-tail quantile is positive, VaR is zero.
     """
 
-    if not isinstance(
-        returns,
-        pd.Series,
-    ):
-        raise ValueError(
-            "Returns must be a pandas Series."
-        )
-
-    if returns.empty:
-        raise ValueError(
-            "Returns cannot be empty."
-        )
-
-    if not pd.api.types.is_numeric_dtype(
+    _validate_returns(
         returns
-    ):
-        raise ValueError(
-            "Returns must be numeric."
-        )
-
-    if returns.isna().any():
-        raise ValueError(
-            "Returns cannot contain missing values."
-        )
-
-    if not returns.map(
-        math.isfinite
-    ).all():
-        raise ValueError(
-            "Returns must contain only finite values."
-        )
+    )
 
     if (
         not isinstance(
@@ -528,37 +448,9 @@ def calculate_historical_cvar(
     threshold are included in the tail average.
     """
 
-    if not isinstance(
-        returns,
-        pd.Series,
-    ):
-        raise ValueError(
-            "Returns must be a pandas Series."
-        )
-
-    if returns.empty:
-        raise ValueError(
-            "Returns cannot be empty."
-        )
-
-    if not pd.api.types.is_numeric_dtype(
+    _validate_returns(
         returns
-    ):
-        raise ValueError(
-            "Returns must be numeric."
-        )
-
-    if returns.isna().any():
-        raise ValueError(
-            "Returns cannot contain missing values."
-        )
-
-    if not returns.map(
-        math.isfinite
-    ).all():
-        raise ValueError(
-            "Returns must contain only finite values."
-        )
+    )
 
     if (
         not isinstance(

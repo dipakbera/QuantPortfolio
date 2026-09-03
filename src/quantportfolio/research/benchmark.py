@@ -89,7 +89,10 @@ def _calculate_performance(
     )
 
     calmar_ratio = calculate_calmar_ratio(
-        returns
+        returns,
+        observations_per_year=(
+            observations_per_year
+        ),
     )
 
     maximum_drawdown_duration = (
@@ -113,7 +116,10 @@ def _calculate_performance(
             returns
         ),
         annualized_return=calculate_annualized_return(
-            returns
+            returns,
+            observations_per_year=(
+                observations_per_year
+            ),
         ),
         annualized_volatility=(
             calculate_annualized_volatility(

@@ -4,6 +4,7 @@ import pandas as pd
 
 from quantportfolio.analytics.models import (
     PerformanceSummary,
+    RiskDecompositionReport,
     TradingSummary,
 )
 from quantportfolio.backtesting.results import (
@@ -20,6 +21,7 @@ class ResearchResult:
     backtest: BacktestResult
     performance: PerformanceSummary
     trading: TradingSummary
+    risk_decomposition: RiskDecompositionReport | None = None
 
 
 @dataclass(frozen=True)
@@ -53,3 +55,19 @@ class BenchmarkComparisonResult:
     information_ratio: float
     alpha: float
     beta: float
+
+@dataclass(frozen=True)
+class ResearchReport:
+    """
+    Consolidated report for a portfolio research workflow.
+
+    research:
+        Core backtest, performance, trading, and risk-decomposition
+        results.
+
+    benchmark:
+        Optional benchmark comparison for the same research result.
+    """
+
+    research: ResearchResult
+    benchmark: BenchmarkComparisonResult | None = None

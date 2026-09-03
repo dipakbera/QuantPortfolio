@@ -128,13 +128,22 @@ class MaximumSharpeStrategy:
             upper_bounds=upper_bounds,
         )
 
+        periodic_risk_free_rate = (
+                (1.0 + self.config.risk_free_rate)
+                ** (
+                        1.0
+                        / self.config.observations_per_year
+                )
+                - 1.0
+        )
+
         optimization_result = (
             optimize_maximum_sharpe(
                 mean_returns=mean_returns,
                 covariance_matrix=covariance_matrix,
                 constraints=constraints,
                 risk_free_rate=(
-                    self.config.risk_free_rate
+                    periodic_risk_free_rate
                 ),
             )
         )

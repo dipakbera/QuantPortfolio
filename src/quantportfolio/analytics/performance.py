@@ -19,37 +19,10 @@ def calculate_maximum_drawdown_duration(
     series, the unfinished drawdown is included.
     """
 
-    if not isinstance(
+    _validate_numeric_series(
         portfolio_value,
-        pd.Series,
-    ):
-        raise ValueError(
-            "Portfolio value must be a pandas Series."
-        )
-
-    if portfolio_value.empty:
-        raise ValueError(
-            "Portfolio value cannot be empty."
-        )
-
-    if not pd.api.types.is_numeric_dtype(
-        portfolio_value
-    ):
-        raise ValueError(
-            "Portfolio value must be numeric."
-        )
-
-    if portfolio_value.isna().any():
-        raise ValueError(
-            "Portfolio value cannot contain missing values."
-        )
-
-    if not portfolio_value.map(
-        math.isfinite
-    ).all():
-        raise ValueError(
-            "Portfolio value must contain only finite values."
-        )
+        "Portfolio value",
+    )
 
     if (
         portfolio_value.astype(float)
@@ -137,66 +110,56 @@ def calculate_total_return(
         (1.0 + returns).prod() - 1.0
     )
 
-
 def calculate_annualized_return(
-    returns: pd.Series,
+        returns: pd.Series,
+        observations_per_year: Real = 252,
 ) -> float:
     """
-    Calculate annualized compounded return.
-
-    The annualization period is determined from the elapsed
-    calendar time between the first and last observations.
+    Calculate annualized compounded return from periodic returns.
 
     Annualized return is:
 
-        (1 + total_return) ** (1 / years) - 1
+        (1 + total_return)
+        ** (observations_per_year / number_of_observations)
+        - 1
 
-    where:
+    observations_per_year defines the frequency of the supplied
+    periodic return observations.
 
-        years = elapsed_days / 365
+    Examples:
+
+        daily returns   -> 252
+        weekly returns  -> 52
+        monthly returns -> 12
     """
+
     _validate_numeric_series(
         returns,
         "Returns",
     )
-
-    if not isinstance(
-        returns.index,
-        pd.DatetimeIndex,
-    ):
-        raise ValueError(
-            "Returns must have a DatetimeIndex."
-        )
-
-    if len(returns) < 2:
-        raise ValueError(
-            "Returns must contain at least two observations."
-        )
-
-    if not returns.index.is_monotonic_increasing:
-        raise ValueError(
-            "Returns index must be sorted in ascending order."
-        )
-
-    if returns.index.has_duplicates:
-        raise ValueError(
-            "Returns index cannot contain duplicates."
-        )
 
     if (returns <= -1.0).any():
         raise ValueError(
             "Returns must be greater than -1."
         )
 
-    elapsed_days = (
-        returns.index[-1] - returns.index[0]
-    ).total_seconds() / 86400.0
-
-    years = elapsed_days / 365.0
-
-    if years <= 0:
+    if (
+            not isinstance(
+                observations_per_year,
+                Real,
+            )
+            or isinstance(
+        observations_per_year,
+        bool,
+    )
+            or not math.isfinite(
+        observations_per_year
+    )
+            or observations_per_year <= 0.0
+    ):
         raise ValueError(
-            "Returns must span a positive time period."
+            "Observations per year must be a "
+            "positive finite numeric value."
         )
 
     total_return = calculate_total_return(
@@ -204,7 +167,11 @@ def calculate_annualized_return(
     )
 
     return float(
-        (1.0 + total_return) ** (1.0 / years)
+        (1.0 + total_return)
+        ** (
+                float(observations_per_year)
+                / len(returns)
+        )
         - 1.0
     )
 

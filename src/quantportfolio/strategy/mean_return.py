@@ -9,6 +9,12 @@ from quantportfolio.strategy.validation import (
     validate_strategy_config,
     validate_strategy_output,
 )
+from quantportfolio.optimization.models import (
+    PortfolioConstraints,
+)
+from quantportfolio.strategy.weights import (
+    project_weights_to_constraints,
+)
 
 
 class MeanReturnStrategy:
@@ -75,14 +81,29 @@ class MeanReturnStrategy:
                 positive_returns / total
             )
 
-        weights = weights.clip(
-            lower=self.config.min_weight,
-            upper=self.config.max_weight,
+        lower_bounds = pd.Series(
+            self.config.min_weight,
+            index=weights.index,
+            dtype=float,
         )
 
-        weights = (
-                weights / weights.sum()
+        upper_bounds = pd.Series(
+            self.config.max_weight,
+            index=weights.index,
+            dtype=float,
         )
+
+        constraints = PortfolioConstraints(
+            lower_bounds=lower_bounds,
+            upper_bounds=upper_bounds,
+        )
+
+        projected = project_weights_to_constraints(
+            weights,
+            constraints,
+        )
+
+        weights = projected.weights.copy()
 
         # Keep PortfolioWeights metadata consistent
         # across strategy implementations.

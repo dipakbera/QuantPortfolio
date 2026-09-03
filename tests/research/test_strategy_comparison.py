@@ -386,3 +386,19 @@ def test_comparison_table_contains_no_missing_metrics():
         .all()
         .all()
     )
+
+
+def test_compare_strategies_includes_risk_decomposition():
+    result = compare_strategies(
+        return_data=_build_return_data(),
+        config=_build_config(),
+        strategies={
+            "equal_weight": EqualWeightStrategy(),
+        },
+    )
+
+    research = result.results[
+        "equal_weight"
+    ]
+
+    assert research.risk_decomposition is not None

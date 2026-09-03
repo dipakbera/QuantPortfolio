@@ -23,6 +23,9 @@ from quantportfolio.strategy.equal_weight import (
 from quantportfolio.backtesting.engine import (
     run_backtest,
 )
+from quantportfolio.analytics.performance import (
+    calculate_annualized_return,
+)
 
 
 def _build_return_data() -> ReturnData:
@@ -512,4 +515,70 @@ def test_compare_with_benchmark_calculates_alpha():
     assert isinstance(
         result.alpha,
         float,
+    )
+
+def test_benchmark_comparison_respects_custom_observations_per_year():
+    observations_per_year = 12
+
+    research = _build_research_result()
+
+    benchmark = _build_benchmark_returns(
+        research.backtest
+        .portfolio_returns.index
+    )
+
+    result = compare_with_benchmark(
+        research,
+        benchmark,
+        observations_per_year=(
+            observations_per_year
+        ),
+    )
+
+    aligned_portfolio_returns = (
+        research.backtest
+        .net_portfolio_returns
+        .reindex(
+            benchmark.index
+        )
+    )
+
+    aligned_benchmark_returns = (
+        benchmark.reindex(
+            aligned_portfolio_returns.index
+        )
+    )
+
+    expected_portfolio_return = (
+        calculate_annualized_return(
+            aligned_portfolio_returns,
+            observations_per_year=(
+                observations_per_year
+            ),
+        )
+    )
+
+    expected_benchmark_return = (
+        calculate_annualized_return(
+            aligned_benchmark_returns,
+            observations_per_year=(
+                observations_per_year
+            ),
+        )
+    )
+
+    assert (
+        result.portfolio_performance
+        .annualized_return
+        == pytest.approx(
+            expected_portfolio_return
+        )
+    )
+
+    assert (
+        result.benchmark_performance
+        .annualized_return
+        == pytest.approx(
+            expected_benchmark_return
+        )
     )

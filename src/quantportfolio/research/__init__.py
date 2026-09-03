@@ -1,9 +1,3 @@
-from quantportfolio.analytics.summary import (
-    calculate_performance_summary,
-)
-from quantportfolio.analytics.trading import (
-    calculate_trading_summary,
-)
 from quantportfolio.research.benchmark import (
     compare_with_benchmark,
 )
@@ -15,8 +9,21 @@ from quantportfolio.research.evaluate import (
 )
 from quantportfolio.research.models import (
     BenchmarkComparisonResult,
+    ResearchReport,
     ResearchResult,
     StrategyComparisonResult,
+)
+from quantportfolio.research.report import (
+    build_research_report,
+)
+from quantportfolio.research.tables import (
+    build_benchmark_table,
+    build_performance_table,
+    build_risk_decomposition_table,
+    build_trading_table,
+)
+from quantportfolio.research.workflow import (
+    run_research_workflow,
 )
 
 
@@ -24,9 +31,14 @@ __all__ = [
     "ResearchResult",
     "StrategyComparisonResult",
     "BenchmarkComparisonResult",
-    "calculate_performance_summary",
-    "calculate_trading_summary",
+    "ResearchReport",
     "evaluate_backtest",
     "compare_strategies",
     "compare_with_benchmark",
+    "build_research_report",
+    "build_performance_table",
+    "build_trading_table",
+    "build_risk_decomposition_table",
+    "build_benchmark_table",
+    "run_research_workflow",
 ]

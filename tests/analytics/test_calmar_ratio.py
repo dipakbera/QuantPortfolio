@@ -9,6 +9,47 @@ from quantportfolio.analytics.risk import (
     calculate_calmar_ratio,
 )
 
+def test_calmar_ratio_respects_custom_frequency():
+    returns = _build_returns()
+
+    observations_per_year = 12
+
+    wealth = (
+        1.0 + returns
+    ).cumprod()
+
+    wealth.name = "portfolio_value"
+
+    annualized_return = (
+        calculate_annualized_return(
+            returns,
+            observations_per_year=(
+                observations_per_year
+            ),
+        )
+    )
+
+    maximum_drawdown = (
+        calculate_maximum_drawdown(
+            wealth
+        )
+    )
+
+    expected = (
+        annualized_return
+        / abs(maximum_drawdown)
+    )
+
+    result = calculate_calmar_ratio(
+        returns,
+        observations_per_year=(
+            observations_per_year
+        ),
+    )
+
+    assert result == pytest.approx(
+        expected
+    )
 
 def _build_returns() -> pd.Series:
     return pd.Series(

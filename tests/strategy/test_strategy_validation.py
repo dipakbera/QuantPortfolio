@@ -471,3 +471,77 @@ def test_validate_strategy_output_accepts_single_asset_portfolio():
     )
 
     assert result is None
+
+@pytest.mark.parametrize(
+    "observations_per_year",
+    [
+        0,
+        -1,
+        -252,
+    ],
+)
+def test_validate_strategy_config_rejects_non_positive_observations_per_year(
+    observations_per_year,
+):
+    config = StrategyConfig(
+        observations_per_year=(
+            observations_per_year
+        )
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="positive",
+    ):
+        validate_strategy_config(
+            config
+        )
+
+
+@pytest.mark.parametrize(
+    "observations_per_year",
+    [
+        float("nan"),
+        float("inf"),
+        float("-inf"),
+    ],
+)
+def test_validate_strategy_config_rejects_non_finite_observations_per_year(
+    observations_per_year,
+):
+    config = StrategyConfig(
+        observations_per_year=(
+            observations_per_year
+        )
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="finite",
+    ):
+        validate_strategy_config(
+            config
+        )
+
+
+def test_validate_strategy_config_rejects_boolean_observations_per_year():
+    config = StrategyConfig(
+        observations_per_year=True
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="numeric",
+    ):
+        validate_strategy_config(
+            config
+        )
+
+def test_validate_strategy_config_accepts_positive_observations_per_year():
+    config = StrategyConfig(
+        observations_per_year=252
+    )
+
+    validate_strategy_config(
+        config
+)

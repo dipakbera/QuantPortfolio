@@ -11,6 +11,7 @@ from quantportfolio.backtesting.results import (
     BacktestResult,
 )
 from quantportfolio.analytics.performance import (
+    calculate_annualized_return,
     calculate_total_return,
 )
 
@@ -71,8 +72,13 @@ def test_calculate_performance_summary_combines_metrics():
         transaction_costs=transaction_costs,
     )
 
+    observations_per_year = 12
+
     summary = calculate_performance_summary(
         result,
+        observations_per_year=(
+            observations_per_year
+        ),
     )
 
     assert isinstance(
@@ -84,11 +90,23 @@ def test_calculate_performance_summary_combines_metrics():
         result.net_portfolio_returns
     )
 
+    expected_annualized_return = (
+        calculate_annualized_return(
+            result.net_portfolio_returns,
+            observations_per_year=(
+                observations_per_year
+            ),
+        )
+    )
+
     assert summary.total_return == pytest.approx(
         expected_total_return
     )
 
     assert summary.annualized_return > 0
+    assert summary.annualized_return == pytest.approx(
+        expected_annualized_return
+    )
     assert summary.annualized_volatility > 0
     assert summary.sharpe_ratio != 0
     assert summary.maximum_drawdown < 0

@@ -154,6 +154,7 @@ def compare_strategies(
             strategy_name
         ] = evaluate_backtest(
             backtest_result,
+            return_data=return_data,
             risk_free_rate=risk_free_rate,
             observations_per_year=(
                 observations_per_year

@@ -62,44 +62,113 @@ def test_calculate_total_return_rejects_non_numeric_values():
         calculate_total_return(returns)
 
 
-def test_calculate_annualized_return_uses_elapsed_years():
+def test_calculate_annualized_return_uses_observation_frequency():
     returns = pd.Series(
         [0.10, 0.10],
-        index=pd.DatetimeIndex(
-            [
-                "2021-01-01",
-                "2022-01-01",
-            ]
-        ),
+        dtype=float,
     )
 
-    result = calculate_annualized_return(returns)
+    result = calculate_annualized_return(
+        returns,
+        observations_per_year=12,
+    )
 
-    expected = (1.10 * 1.10) ** (1.0 / 1.0) - 1.0
+    expected = (
+        (1.10 * 1.10)
+        ** (12 / 2)
+        - 1.0
+    )
 
     assert result == pytest.approx(expected)
 
 
-def test_calculate_annualized_return_rejects_insufficient_time_span():
+def test_calculate_annualized_return_accepts_custom_frequency():
     returns = pd.Series(
-        [0.10],
-        index=pd.DatetimeIndex(
-            ["2024-01-01"],
-        ),
+        [0.01, 0.02, -0.01, 0.03],
+        dtype=float,
     )
 
-    with pytest.raises(ValueError, match="at least two"):
-        calculate_annualized_return(returns)
-
-
-def test_calculate_annualized_return_rejects_non_datetime_index():
-    returns = pd.Series(
-        [0.10, 0.20],
-        index=["a", "b"],
+    result = calculate_annualized_return(
+        returns,
+        observations_per_year=4,
     )
 
-    with pytest.raises(ValueError, match="DatetimeIndex"):
-        calculate_annualized_return(returns)
+    expected = (
+        (1.01 * 1.02 * 0.99 * 1.03)
+        ** (4 / 4)
+        - 1.0
+    )
+
+    assert result == pytest.approx(expected)
+
+
+def test_calculate_annualized_return_does_not_require_datetime_index():
+    returns = pd.Series(
+        [0.01, 0.02, 0.03],
+        index=[
+            "a",
+            "b",
+            "c",
+        ],
+        dtype=float,
+    )
+
+    result = calculate_annualized_return(
+        returns,
+        observations_per_year=3,
+    )
+
+    expected = (
+        (1.01 * 1.02 * 1.03)
+        - 1.0
+    )
+
+    assert result == pytest.approx(expected)
+
+
+def test_calculate_annualized_return_rejects_invalid_frequency():
+    returns = pd.Series(
+        [0.01, 0.02],
+        dtype=float,
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="positive",
+    ):
+        calculate_annualized_return(
+            returns,
+            observations_per_year=0,
+        )
+
+
+@pytest.mark.parametrize(
+    "observations_per_year",
+    [
+        float("nan"),
+        float("inf"),
+        float("-inf"),
+        True,
+    ],
+)
+def test_calculate_annualized_return_rejects_non_finite_or_invalid_frequency(
+    observations_per_year,
+):
+    returns = pd.Series(
+        [0.01, 0.02],
+        dtype=float,
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="positive finite numeric",
+    ):
+        calculate_annualized_return(
+            returns,
+            observations_per_year=(
+                observations_per_year
+            ),
+        )
 
 
 def test_calculate_drawdown_from_portfolio_value():

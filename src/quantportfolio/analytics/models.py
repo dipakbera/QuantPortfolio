@@ -51,3 +51,12 @@ class PortfolioReport:
 
     performance: PerformanceSummary
     trading: TradingSummary
+
+@dataclass(frozen=True)
+class RiskDecompositionReport:
+    """
+    Reporting-friendly asset-level portfolio risk decomposition.
+    """
+
+    portfolio_volatility: float
+    table: pd.DataFrame

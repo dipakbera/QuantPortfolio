@@ -15,6 +15,9 @@ from quantportfolio.strategy.validation import (
     validate_strategy_config,
     validate_strategy_output,
 )
+from quantportfolio.strategy.returns import (
+    build_complete_return_matrix,
+)
 
 
 class MinimumVarianceStrategy:
@@ -55,24 +58,9 @@ class MinimumVarianceStrategy:
         estimation_data: ReturnData,
         window: RebalanceWindow,
     ) -> PortfolioWeights:
-        validate_estimation_data(
+        returns = build_complete_return_matrix(
             estimation_data
         )
-
-        returns = (
-            estimation_data.frame
-            .pivot(
-                index="timestamp",
-                columns="symbol",
-                values="return",
-            )
-            .sort_index()
-        )
-
-        if returns.isna().any().any():
-            raise ValueError(
-                "Return matrix contains missing values."
-            )
 
         symbols = returns.columns
 
