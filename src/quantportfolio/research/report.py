@@ -47,4 +47,9 @@ def build_research_report(
     return ResearchReport(
         research=research_result,
         benchmark=benchmark,
+        benchmark_returns=(
+            benchmark_returns.copy()
+            if benchmark_returns is not None
+            else None
+        ),
     )

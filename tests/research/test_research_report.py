@@ -161,3 +161,78 @@ def test_build_research_report_rejects_invalid_research_result():
         build_research_report(
             object()
         )
+
+def test_build_research_report_preserves_benchmark_returns():
+    research = _build_research_result()
+
+    index = (
+        research.backtest
+        .net_portfolio_returns.index
+    )
+
+    benchmark_returns = pd.Series(
+        [
+            0.002 if i % 3 != 0 else -0.001
+            for i in range(len(index))
+        ],
+        index=index,
+        name="benchmark_return",
+        dtype=float,
+    )
+
+    result = build_research_report(
+        research,
+        benchmark_returns=benchmark_returns,
+    )
+
+    assert (
+        result.benchmark_returns
+        is not None
+    )
+
+    pd.testing.assert_series_equal(
+        result.benchmark_returns,
+        benchmark_returns,
+    )
+
+
+def test_build_research_report_copies_benchmark_returns():
+    research = _build_research_result()
+
+    index = (
+        research.backtest
+        .net_portfolio_returns.index
+    )
+
+    benchmark_returns = pd.Series(
+        [
+            0.002 if i % 3 != 0 else -0.001
+            for i in range(len(index))
+        ],
+        index=index,
+        name="benchmark_return",
+        dtype=float,
+    )
+
+    result = build_research_report(
+        research,
+        benchmark_returns=benchmark_returns,
+    )
+
+    assert (
+        result.benchmark_returns
+        is not benchmark_returns
+    )
+
+
+def test_build_research_report_has_no_benchmark_returns_when_not_supplied():
+    research = _build_research_result()
+
+    result = build_research_report(
+        research
+    )
+
+    assert (
+        result.benchmark_returns
+        is None
+    )

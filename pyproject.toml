@@ -11,6 +11,15 @@ dependencies = [
     "numpy",
     "pandas",
     "scipy",
+    "yfinance",
+    "fastapi",
+    "uvicorn",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "httpx",
 ]
 
 [tool.setuptools.packages.find]

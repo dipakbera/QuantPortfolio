@@ -66,8 +66,13 @@ class ResearchReport:
         results.
 
     benchmark:
-        Optional benchmark comparison for the same research result.
+        Optional benchmark comparison.
+
+    benchmark_returns:
+        Optional benchmark return series retained for downstream
+        reporting and visualization.
     """
 
     research: ResearchResult
     benchmark: BenchmarkComparisonResult | None = None
+    benchmark_returns: pd.Series | None = None

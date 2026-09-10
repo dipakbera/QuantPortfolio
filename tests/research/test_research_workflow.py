@@ -1,6 +1,7 @@
 from datetime import datetime
 
 import pandas as pd
+import pytest
 
 from quantportfolio.backtesting.models import (
     BacktestConfig,
@@ -265,3 +266,161 @@ def test_run_research_workflow_adds_benchmark_when_requested():
             _end(),
         ),
     ]
+
+def test_run_research_workflow_rejects_empty_symbols():
+    with pytest.raises(
+        ValueError,
+        match="at least one symbol",
+    ):
+        run_research_workflow(
+            data_source=FakeDataSource(),
+            symbols=[],
+            start=_start(),
+            end=_end(),
+            config=_build_config(),
+            strategy=EqualWeightStrategy(),
+        )
+
+
+def test_run_research_workflow_rejects_blank_symbol():
+    with pytest.raises(
+        ValueError,
+        match="non-empty strings",
+    ):
+        run_research_workflow(
+            data_source=FakeDataSource(),
+            symbols=[
+                "AAPL",
+                "   ",
+            ],
+            start=_start(),
+            end=_end(),
+            config=_build_config(),
+            strategy=EqualWeightStrategy(),
+        )
+
+
+def test_run_research_workflow_rejects_duplicate_symbols():
+    with pytest.raises(
+        ValueError,
+        match="duplicate",
+    ):
+        run_research_workflow(
+            data_source=FakeDataSource(),
+            symbols=[
+                "AAPL",
+                "AAPL",
+            ],
+            start=_start(),
+            end=_end(),
+            config=_build_config(),
+            strategy=EqualWeightStrategy(),
+        )
+
+
+def test_run_research_workflow_rejects_invalid_date_order():
+    with pytest.raises(
+        ValueError,
+        match="earlier than end",
+    ):
+        run_research_workflow(
+            data_source=FakeDataSource(),
+            symbols=[
+                "AAPL",
+                "MSFT",
+            ],
+            start=_end(),
+            end=_start(),
+            config=_build_config(),
+            strategy=EqualWeightStrategy(),
+        )
+
+
+def test_run_research_workflow_rejects_invalid_data_source():
+    with pytest.raises(
+        ValueError,
+        match="get_daily_data",
+    ):
+        run_research_workflow(
+            data_source=object(),
+            symbols=[
+                "AAPL",
+                "MSFT",
+            ],
+            start=_start(),
+            end=_end(),
+            config=_build_config(),
+            strategy=EqualWeightStrategy(),
+        )
+
+
+def test_run_research_workflow_rejects_non_callable_strategy():
+    with pytest.raises(
+        ValueError,
+        match="Strategy must be callable",
+    ):
+        run_research_workflow(
+            data_source=FakeDataSource(),
+            symbols=[
+                "AAPL",
+                "MSFT",
+            ],
+            start=_start(),
+            end=_end(),
+            config=_build_config(),
+            strategy=object(),
+        )
+
+
+def test_run_research_workflow_rejects_blank_benchmark_symbol():
+    with pytest.raises(
+        ValueError,
+        match="Benchmark symbol",
+    ):
+        run_research_workflow(
+            data_source=FakeDataSource(),
+            symbols=[
+                "AAPL",
+                "MSFT",
+            ],
+            start=_start(),
+            end=_end(),
+            config=_build_config(),
+            strategy=EqualWeightStrategy(),
+            benchmark_symbol="   ",
+        )
+
+def test_run_research_workflow_rejects_invalid_start_type():
+    with pytest.raises(
+        ValueError,
+        match="Start must be a datetime",
+    ):
+        run_research_workflow(
+            data_source=FakeDataSource(),
+            symbols=[
+                "AAPL",
+                "MSFT",
+            ],
+            start="2024-01-01",
+            end=_end(),
+            config=_build_config(),
+            strategy=EqualWeightStrategy(),
+        )
+
+
+def test_run_research_workflow_rejects_invalid_end_type():
+    with pytest.raises(
+        ValueError,
+        match="End must be a datetime",
+    ):
+        run_research_workflow(
+            data_source=FakeDataSource(),
+            symbols=[
+                "AAPL",
+                "MSFT",
+            ],
+            start=_start(),
+            end="2024-02-01",
+            config=_build_config(),
+            strategy=EqualWeightStrategy(),
+        )

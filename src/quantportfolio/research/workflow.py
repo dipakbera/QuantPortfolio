@@ -23,12 +23,147 @@ from quantportfolio.research.models import (
 from quantportfolio.research.report import (
     build_research_report,
 )
+from quantportfolio.returns.alignment import (
+    align_return_data_to_common_calendar,
+)
 from quantportfolio.returns.cleaning import (
     clean_initial_return_gaps,
 )
 from quantportfolio.returns.simple import (
     calculate_simple_returns,
 )
+
+
+def _validate_research_workflow_inputs(
+    data_source: DataSource,
+    symbols: Sequence[str],
+    start: datetime,
+    end: datetime,
+    config: BacktestConfig,
+    strategy: BacktestStrategy,
+    benchmark_symbol: str | None,
+) -> tuple[tuple[str, ...], str | None]:
+    """
+    Validate and normalize the public research-workflow inputs.
+
+    Returns:
+        Normalized portfolio symbols and benchmark symbol.
+    """
+
+    if (
+        not hasattr(
+            data_source,
+            "get_daily_data",
+        )
+        or not callable(
+            data_source.get_daily_data
+        )
+    ):
+        raise ValueError(
+            "Data source must implement callable get_daily_data."
+        )
+
+    if isinstance(
+        symbols,
+        (str, bytes),
+    ):
+        raise ValueError(
+            "Symbols must be a sequence of non-empty strings."
+        )
+
+    try:
+        symbol_list = list(symbols)
+    except TypeError as exc:
+        raise ValueError(
+            "Symbols must be a sequence of non-empty strings."
+        ) from exc
+
+    if not symbol_list:
+        raise ValueError(
+            "Symbols must contain at least one symbol."
+        )
+
+    if any(
+        not isinstance(symbol, str)
+        or not symbol.strip()
+        for symbol in symbol_list
+    ):
+        raise ValueError(
+            "Symbols must contain only non-empty strings."
+        )
+
+    normalized_symbols = tuple(
+        symbol.strip()
+        for symbol in symbol_list
+    )
+
+    if len(
+        set(normalized_symbols)
+    ) != len(
+        normalized_symbols
+    ):
+        raise ValueError(
+            "Symbols must not contain duplicate symbols."
+        )
+
+    if not isinstance(
+        start,
+        datetime,
+    ):
+        raise ValueError(
+            "Start must be a datetime."
+        )
+
+    if not isinstance(
+        end,
+        datetime,
+    ):
+        raise ValueError(
+            "End must be a datetime."
+        )
+
+    if start >= end:
+        raise ValueError(
+            "Start must be earlier than end."
+        )
+
+    if not isinstance(
+        config,
+        BacktestConfig,
+    ):
+        raise ValueError(
+            "Config must be a BacktestConfig."
+        )
+
+    if not callable(
+        strategy
+    ):
+        raise ValueError(
+            "Strategy must be callable."
+        )
+
+    normalized_benchmark = None
+
+    if benchmark_symbol is not None:
+        if (
+            not isinstance(
+                benchmark_symbol,
+                str,
+            )
+            or not benchmark_symbol.strip()
+        ):
+            raise ValueError(
+                "Benchmark symbol must be a non-empty string."
+            )
+
+        normalized_benchmark = (
+            benchmark_symbol.strip()
+        )
+
+    return (
+        normalized_symbols,
+        normalized_benchmark,
+    )
 
 
 def run_research_workflow(
@@ -48,20 +183,35 @@ def run_research_workflow(
 
     The workflow:
 
-    1. Loads portfolio market data.
-    2. Calculates simple close-to-close returns.
-    3. Removes expected initial return gaps.
-    4. Runs the configured backtest strategy.
-    5. Evaluates performance, trading activity, and risk.
-    6. Optionally loads and compares a benchmark.
-    7. Returns a consolidated ResearchReport.
+    1. Validates and normalizes public inputs.
+    2. Loads portfolio market data.
+    3. Calculates simple close-to-close returns.
+    4. Removes expected initial return gaps.
+    5. Aligns assets to their common observation calendar.
+    6. Runs the configured backtest strategy.
+    7. Evaluates performance, trading activity, and risk.
+    8. Optionally loads and compares a benchmark.
+    9. Returns a consolidated ResearchReport.
 
     Market-specific symbol conventions are intentionally left
     to the caller and data-source implementation.
     """
 
-    market_data = data_source.get_daily_data(
+    (
+        normalized_symbols,
+        normalized_benchmark_symbol,
+    ) = _validate_research_workflow_inputs(
+        data_source=data_source,
         symbols=symbols,
+        start=start,
+        end=end,
+        config=config,
+        strategy=strategy,
+        benchmark_symbol=benchmark_symbol,
+    )
+
+    market_data = data_source.get_daily_data(
+        symbols=normalized_symbols,
         start=start,
         end=end,
     )
@@ -75,6 +225,16 @@ def run_research_workflow(
     return_data = (
         clean_initial_return_gaps(
             raw_return_data
+        )
+    )
+
+    return_data = (
+        align_return_data_to_common_calendar(
+            return_data,
+            minimum_observations=(
+                config.lookback_observations
+                + 1
+            ),
         )
     )
 
@@ -93,11 +253,13 @@ def run_research_workflow(
 
     benchmark_returns = None
 
-    if benchmark_symbol is not None:
+    if normalized_benchmark_symbol is not None:
         benchmark_returns = (
             load_benchmark_returns(
                 data_source=data_source,
-                symbol=benchmark_symbol,
+                symbol=(
+                    normalized_benchmark_symbol
+                ),
                 start=start,
                 end=end,
             )
