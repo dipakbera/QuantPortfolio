@@ -10,6 +10,15 @@ from quantportfolio.ui.client import (
     run_research,
 )
 
+from quantportfolio.api.models import (
+    ResearchResponse,
+    StrategyComparisonResponse,
+)
+
+from quantportfolio.reporting.excel import (
+    build_research_excel,
+)
+
 
 st.set_page_config(
     page_title="QuantPortfolio",
@@ -1564,4 +1573,50 @@ if comparison is not None:
 
     _render_strategy_comparison(
         comparison
+    )
+
+if result is not None:
+    st.divider()
+
+    st.header(
+        "Export"
+    )
+
+    research_model = (
+        ResearchResponse.model_validate(
+            result
+        )
+    )
+
+    comparison_model = None
+
+    if comparison is not None:
+        comparison_model = (
+            StrategyComparisonResponse
+            .model_validate(
+                comparison
+            )
+        )
+
+    workbook_bytes = (
+        build_research_excel(
+            research=research_model,
+            comparison=comparison_model,
+        )
+    )
+
+    st.download_button(
+        label=(
+            "Download Excel Report"
+        ),
+        data=workbook_bytes,
+        file_name=(
+            "quantportfolio_report.xlsx"
+        ),
+        mime=(
+            "application/"
+            "vnd.openxmlformats-officedocument."
+            "spreadsheetml.sheet"
+        ),
+        use_container_width=True,
     )
