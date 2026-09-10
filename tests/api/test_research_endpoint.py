@@ -457,3 +457,105 @@ async def test_run_research_endpoint_has_no_benchmark_timeseries_without_benchma
         ]
         is None
     )
+
+@pytest.mark.anyio
+async def test_compare_research_strategies_returns_multiple_results():
+    async with AsyncClient(
+            transport=_build_transport(),
+            base_url="http://testserver",
+    ) as client:
+        response = await client.post(
+            "/research/compare",
+            json={
+                "symbols": [
+                    "RELIANCE.NS",
+                    "TCS.NS",
+                ],
+                "start_date": "2024-01-01",
+                "end_date": "2024-12-31",
+                "strategies": [
+                    "equal_weight",
+                    "minimum_variance",
+                ],
+                "lookback_observations": 20,
+                "rebalance_interval": 10,
+            },
+        )
+
+    assert response.status_code == 200
+
+    payload = response.json()
+
+    assert "results" in payload
+
+    assert [
+               item["strategy"]
+               for item in payload["results"]
+           ] == [
+               "equal_weight",
+               "minimum_variance",
+           ]
+
+@pytest.mark.anyio
+async def test_compare_research_strategies_returns_growth_timeseries():
+    async with AsyncClient(
+            transport=_build_transport(),
+            base_url="http://testserver",
+    ) as client:
+        response = await client.post(
+            "/research/compare",
+            json={
+                "symbols": [
+                    "RELIANCE.NS",
+                    "TCS.NS",
+                ],
+                "start_date": "2024-01-01",
+                "end_date": "2024-12-31",
+                "strategies": [
+                    "equal_weight",
+                ],
+                "lookback_observations": 20,
+                "rebalance_interval": 10,
+            },
+        )
+
+    assert response.status_code == 200
+
+    item = response.json()[
+        "results"
+    ][0]
+
+    assert (
+            len(item["portfolio_value"])
+            > 0
+    )
+
+    first_point = (
+        item["portfolio_value"][0]
+    )
+
+    assert "timestamp" in first_point
+    assert "value" in first_point
+
+@pytest.mark.anyio
+async def test_compare_research_strategies_rejects_unknown_strategy():
+    async with AsyncClient(
+            transport=_build_transport(),
+            base_url="http://testserver",
+    ) as client:
+        response = await client.post(
+            "/research/compare",
+            json={
+                "symbols": [
+                    "RELIANCE.NS",
+                    "TCS.NS",
+                ],
+                "start_date": "2024-01-01",
+                "end_date": "2024-12-31",
+                "strategies": [
+                    "unsupported_strategy",
+                ],
+            },
+        )
+
+    assert response.status_code == 422

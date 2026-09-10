@@ -5,6 +5,64 @@ from pydantic import (
     Field,
 )
 
+from typing import Literal
+
+
+class StrategyComparisonRequest(BaseModel):
+    symbols: list[str]
+    start_date: date
+    end_date: date
+
+    strategies: list[
+        Literal[
+            "equal_weight",
+            "minimum_variance",
+            "maximum_sharpe",
+        ]
+    ] = [
+        "equal_weight",
+        "minimum_variance",
+        "maximum_sharpe",
+    ]
+
+    initial_capital: float = Field(
+        default=100_000.0,
+        gt=0,
+    )
+
+    lookback_observations: int = Field(
+        default=60,
+        gt=0,
+    )
+
+    rebalance_interval: int = Field(
+        default=21,
+        gt=0,
+    )
+
+    transaction_cost_rate: float = Field(
+        default=0.0,
+        ge=0,
+    )
+
+    benchmark_symbol: str | None = None
+
+    min_weight: float = 0.0
+    max_weight: float = 1.0
+
+    risk_free_rate: float = 0.0
+
+    observations_per_year: int = Field(
+        default=252,
+        gt=0,
+    )
+
+    confidence_level: float = Field(
+        default=0.95,
+        gt=0,
+        lt=1,
+    )
+
 
 class ResearchRequest(BaseModel):
     symbols: list[str]
@@ -236,3 +294,19 @@ class ResearchResponse(BaseModel):
         BenchmarkReturnPoint
     ] | None
 
+class StrategyComparisonItem(BaseModel):
+    strategy: str
+    performance: PerformanceResponse
+    trading: TradingResponse
+    benchmark: BenchmarkResponse | None
+    final_portfolio_value: float
+
+    portfolio_value: list[
+        PortfolioValuePoint
+    ]
+
+
+class StrategyComparisonResponse(BaseModel):
+    results: list[
+        StrategyComparisonItem
+    ]

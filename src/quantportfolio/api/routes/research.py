@@ -17,6 +17,15 @@ from quantportfolio.api.research import (
 from quantportfolio.data.sources.base import (
     DataSource,
 )
+from quantportfolio.api.comparison import (
+    execute_strategy_comparison,
+)
+from quantportfolio.api.models import (
+    ResearchRequest,
+    ResearchResponse,
+    StrategyComparisonRequest,
+    StrategyComparisonResponse,
+)
 
 
 router = APIRouter(
@@ -37,6 +46,28 @@ def run_research(
 ) -> ResearchResponse:
     try:
         return execute_research_request(
+            request=request,
+            data_source=data_source,
+        )
+
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=str(exc),
+        ) from exc
+
+@router.post(
+    "/compare",
+    response_model=StrategyComparisonResponse,
+)
+def compare_research_strategies(
+    request: StrategyComparisonRequest,
+    data_source: DataSource = Depends(
+        get_data_source
+    ),
+) -> StrategyComparisonResponse:
+    try:
+        return execute_strategy_comparison(
             request=request,
             data_source=data_source,
         )

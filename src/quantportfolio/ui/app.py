@@ -6,6 +6,7 @@ import streamlit as st
 from quantportfolio.ui.client import (
     DEFAULT_API_URL,
     check_api_health,
+    compare_strategies,
     run_research,
 )
 
@@ -15,6 +16,24 @@ st.set_page_config(
     page_icon="📈",
     layout="wide",
 )
+
+
+# ---------------------------------------------------------------------
+# Display helpers
+# ---------------------------------------------------------------------
+
+
+def _strategy_display_name(
+    strategy: str,
+) -> str:
+    return {
+        "equal_weight": "Equal Weight",
+        "minimum_variance": "Minimum Variance",
+        "maximum_sharpe": "Maximum Sharpe",
+    }.get(
+        strategy,
+        strategy,
+    )
 
 
 def _format_percent(
@@ -33,6 +52,11 @@ def _format_currency(
     value: float,
 ) -> str:
     return f"₹{value:,.2f}"
+
+
+# ---------------------------------------------------------------------
+# Single-research dataframe builders
+# ---------------------------------------------------------------------
 
 
 def _build_portfolio_value_frame(
@@ -100,6 +124,7 @@ def _build_weight_frame(
     return frame.set_index(
         "timestamp"
     )
+
 
 def _build_benchmark_return_frame(
     result: dict,
@@ -195,6 +220,197 @@ def _build_drawdown_frame(
     return drawdown.to_frame(
         name="Drawdown"
     )
+
+
+# ---------------------------------------------------------------------
+# Strategy-comparison dataframe builders
+# ---------------------------------------------------------------------
+
+
+def _build_strategy_comparison_table(
+    comparison: dict,
+) -> pd.DataFrame:
+    rows = []
+
+    for item in comparison["results"]:
+        performance = item[
+            "performance"
+        ]
+
+        rows.append(
+            {
+                "Strategy": (
+                    _strategy_display_name(
+                        item["strategy"]
+                    )
+                ),
+                "Final Value": (
+                    item[
+                        "final_portfolio_value"
+                    ]
+                ),
+                "Total Return": (
+                    performance[
+                        "total_return"
+                    ]
+                ),
+                "Annualized Return": (
+                    performance[
+                        "annualized_return"
+                    ]
+                ),
+                "Volatility": (
+                    performance[
+                        "annualized_volatility"
+                    ]
+                ),
+                "Sharpe": (
+                    performance[
+                        "sharpe_ratio"
+                    ]
+                ),
+                "Sortino": (
+                    performance[
+                        "sortino_ratio"
+                    ]
+                ),
+                "Calmar": (
+                    performance[
+                        "calmar_ratio"
+                    ]
+                ),
+                "Max Drawdown": (
+                    performance[
+                        "maximum_drawdown"
+                    ]
+                ),
+            }
+        )
+
+    return pd.DataFrame(
+        rows
+    )
+
+
+def _build_strategy_growth_frame(
+    comparison: dict,
+) -> pd.DataFrame:
+    series = []
+
+    for item in comparison[
+        "results"
+    ]:
+        frame = pd.DataFrame(
+            item[
+                "portfolio_value"
+            ]
+        )
+
+        if frame.empty:
+            continue
+
+        frame[
+            "timestamp"
+        ] = pd.to_datetime(
+            frame[
+                "timestamp"
+            ]
+        )
+
+        frame = frame.set_index(
+            "timestamp"
+        )
+
+        growth = (
+            frame["value"]
+            / frame["value"].iloc[0]
+        )
+
+        growth.name = (
+            _strategy_display_name(
+                item["strategy"]
+            )
+        )
+
+        series.append(
+            growth
+        )
+
+    if not series:
+        return pd.DataFrame()
+
+    return pd.concat(
+        series,
+        axis=1,
+        join="inner",
+    )
+
+
+def _build_strategy_drawdown_frame(
+    comparison: dict,
+) -> pd.DataFrame:
+    series = []
+
+    for item in comparison[
+        "results"
+    ]:
+        frame = pd.DataFrame(
+            item[
+                "portfolio_value"
+            ]
+        )
+
+        if frame.empty:
+            continue
+
+        frame[
+            "timestamp"
+        ] = pd.to_datetime(
+            frame[
+                "timestamp"
+            ]
+        )
+
+        frame = frame.set_index(
+            "timestamp"
+        )
+
+        values = frame["value"]
+
+        running_peak = (
+            values.cummax()
+        )
+
+        drawdown = (
+            values
+            / running_peak
+            - 1.0
+        )
+
+        drawdown.name = (
+            _strategy_display_name(
+                item["strategy"]
+            )
+        )
+
+        series.append(
+            drawdown
+        )
+
+    if not series:
+        return pd.DataFrame()
+
+    return pd.concat(
+        series,
+        axis=1,
+        join="inner",
+    )
+
+
+# ---------------------------------------------------------------------
+# Single-research renderers
+# ---------------------------------------------------------------------
+
 
 def _render_overview(
     result: dict,
@@ -312,8 +528,8 @@ def _render_overview(
         )
 
         st.caption(
-            "Both series are normalized to "
-            "a starting value of 1.0."
+            "Both series are normalized "
+            "to a starting value of 1.0."
         )
 
         st.line_chart(
@@ -344,9 +560,7 @@ def _render_performance(
 
     rows = [
         {
-            "Metric": (
-                "Total Return"
-            ),
+            "Metric": "Total Return",
             "Value": _format_percent(
                 performance[
                     "total_return"
@@ -456,7 +670,9 @@ def _render_performance(
     ]
 
     st.dataframe(
-        pd.DataFrame(rows),
+        pd.DataFrame(
+            rows
+        ),
         use_container_width=True,
         hide_index=True,
     )
@@ -510,7 +726,9 @@ def _render_risk(
                 "percentage_risk_contribution",
             ]
         ]
-        .set_index("symbol")
+        .set_index(
+            "symbol"
+        )
     )
 
     st.bar_chart(
@@ -543,7 +761,9 @@ def _render_allocation(
         latest = (
             weights
             .iloc[-1]
-            .rename("weight")
+            .rename(
+                "weight"
+            )
             .reset_index()
             .rename(
                 columns={
@@ -552,12 +772,13 @@ def _render_allocation(
             )
         )
 
-        latest["weight"] = (
-            latest["weight"]
-            .map(
-                lambda value: (
-                    f"{value:.2%}"
-                )
+        latest[
+            "weight"
+        ] = latest[
+            "weight"
+        ].map(
+            lambda value: (
+                f"{value:.2%}"
             )
         )
 
@@ -616,13 +837,14 @@ def _render_benchmark(
 
     if benchmark is None:
         st.info(
-            "No benchmark comparison was requested."
+            "No benchmark comparison "
+            "was requested."
         )
         return
 
-    row1 = st.columns(5)
+    columns = st.columns(5)
 
-    row1[0].metric(
+    columns[0].metric(
         "Excess Return",
         _format_percent(
             benchmark[
@@ -631,7 +853,7 @@ def _render_benchmark(
         ),
     )
 
-    row1[1].metric(
+    columns[1].metric(
         "Tracking Error",
         _format_percent(
             benchmark[
@@ -640,7 +862,7 @@ def _render_benchmark(
         ),
     )
 
-    row1[2].metric(
+    columns[2].metric(
         "Information Ratio",
         _format_number(
             benchmark[
@@ -649,7 +871,7 @@ def _render_benchmark(
         ),
     )
 
-    row1[3].metric(
+    columns[3].metric(
         "Alpha",
         _format_percent(
             benchmark[
@@ -658,7 +880,7 @@ def _render_benchmark(
         ),
     )
 
-    row1[4].metric(
+    columns[4].metric(
         "Beta",
         _format_number(
             benchmark[
@@ -666,6 +888,217 @@ def _render_benchmark(
             ]
         ),
     )
+
+
+# ---------------------------------------------------------------------
+# Strategy-comparison renderer
+# ---------------------------------------------------------------------
+
+
+def _render_strategy_comparison(
+    comparison: dict,
+) -> None:
+    st.header(
+        "Strategy Comparison"
+    )
+
+    st.caption(
+        "Compare portfolio construction "
+        "methods using the same assets, "
+        "period, costs, and constraints."
+    )
+
+    table = (
+        _build_strategy_comparison_table(
+            comparison
+        )
+    )
+
+    if table.empty:
+        st.info(
+            "No comparison results available."
+        )
+        return
+
+    display_table = (
+        table.copy()
+    )
+
+    display_table[
+        "Final Value"
+    ] = display_table[
+        "Final Value"
+    ].map(
+        lambda value: (
+            f"₹{value:,.2f}"
+        )
+    )
+
+    for column in [
+        "Total Return",
+        "Annualized Return",
+        "Volatility",
+        "Max Drawdown",
+    ]:
+        display_table[
+            column
+        ] = display_table[
+            column
+        ].map(
+            lambda value: (
+                f"{value:.2%}"
+            )
+        )
+
+    for column in [
+        "Sharpe",
+        "Sortino",
+        "Calmar",
+    ]:
+        display_table[
+            column
+        ] = display_table[
+            column
+        ].map(
+            lambda value: (
+                f"{value:.2f}"
+            )
+        )
+
+    st.dataframe(
+        display_table,
+        use_container_width=True,
+        hide_index=True,
+    )
+
+    st.subheader(
+        "Strategy Highlights"
+    )
+
+    best_return = table.loc[
+        table[
+            "Annualized Return"
+        ].idxmax()
+    ]
+
+    lowest_volatility = table.loc[
+        table[
+            "Volatility"
+        ].idxmin()
+    ]
+
+    best_sharpe = table.loc[
+        table[
+            "Sharpe"
+        ].idxmax()
+    ]
+
+    lowest_drawdown = table.loc[
+        table[
+            "Max Drawdown"
+        ].idxmax()
+    ]
+
+    columns = st.columns(4)
+
+    columns[0].metric(
+        "Highest Return",
+        best_return[
+            "Strategy"
+        ],
+        _format_percent(
+            best_return[
+                "Annualized Return"
+            ]
+        ),
+    )
+
+    columns[1].metric(
+        "Lowest Volatility",
+        lowest_volatility[
+            "Strategy"
+        ],
+        _format_percent(
+            lowest_volatility[
+                "Volatility"
+            ]
+        ),
+    )
+
+    columns[2].metric(
+        "Best Sharpe",
+        best_sharpe[
+            "Strategy"
+        ],
+        _format_number(
+            best_sharpe[
+                "Sharpe"
+            ]
+        ),
+    )
+
+    columns[3].metric(
+        "Smallest Drawdown",
+        lowest_drawdown[
+            "Strategy"
+        ],
+        _format_percent(
+            lowest_drawdown[
+                "Max Drawdown"
+            ]
+        ),
+    )
+
+    st.subheader(
+        "Strategy Growth Comparison"
+    )
+
+    growth = (
+        _build_strategy_growth_frame(
+            comparison
+        )
+    )
+
+    if growth.empty:
+        st.info(
+            "No strategy growth "
+            "data available."
+        )
+
+    else:
+        st.caption(
+            "Each strategy is normalized "
+            "to a starting value of 1.0."
+        )
+
+        st.line_chart(
+            growth
+        )
+
+    st.subheader(
+        "Strategy Drawdown Comparison"
+    )
+
+    drawdown = (
+        _build_strategy_drawdown_frame(
+            comparison
+        )
+    )
+
+    if drawdown.empty:
+        st.info(
+            "No drawdown data available."
+        )
+
+    else:
+        st.line_chart(
+            drawdown
+        )
+
+
+# ---------------------------------------------------------------------
+# Main page
+# ---------------------------------------------------------------------
 
 
 st.title(
@@ -676,6 +1109,11 @@ st.caption(
     "Portfolio research, backtesting, "
     "optimization, and risk analytics."
 )
+
+
+# ---------------------------------------------------------------------
+# Sidebar
+# ---------------------------------------------------------------------
 
 
 with st.sidebar:
@@ -697,7 +1135,8 @@ with st.sidebar:
             "HDFCBANK.NS"
         ),
         help=(
-            "Enter one Yahoo Finance symbol per line."
+            "Enter one Yahoo Finance "
+            "symbol per line."
         ),
     )
 
@@ -720,23 +1159,15 @@ with st.sidebar:
     )
 
     strategy = st.selectbox(
-        "Strategy",
+        "Single Research Strategy",
         options=[
             "equal_weight",
             "minimum_variance",
             "maximum_sharpe",
         ],
-        format_func=lambda value: {
-            "equal_weight": (
-                "Equal Weight"
-            ),
-            "minimum_variance": (
-                "Minimum Variance"
-            ),
-            "maximum_sharpe": (
-                "Maximum Sharpe"
-            ),
-        }[value],
+        format_func=(
+            _strategy_display_name
+        ),
     )
 
     initial_capital = st.number_input(
@@ -778,16 +1209,19 @@ with st.sidebar:
         "Benchmark",
         value="^NSEI",
         help=(
-            "Example: ^NSEI for NIFTY 50."
+            "^NSEI represents the "
+            "NIFTY 50 index on Yahoo Finance."
         ),
     )
 
-    if strategy in {
-        "minimum_variance",
-        "maximum_sharpe",
-    }:
-        st.subheader(
-            "Strategy Constraints"
+    with st.expander(
+        "Optimization Settings",
+        expanded=False,
+    ):
+        st.caption(
+            "Used by optimization strategies. "
+            "Equal Weight ignores these "
+            "allocation constraints."
         )
 
         min_weight = st.number_input(
@@ -806,24 +1240,27 @@ with st.sidebar:
             step=0.05,
         )
 
-    else:
-        min_weight = 0.0
-        max_weight = 1.0
-
-    if strategy == "maximum_sharpe":
-        risk_free_rate = st.number_input(
-            "Annual risk-free rate",
-            value=0.0,
-            step=0.005,
-            format="%.4f",
+        risk_free_rate = (
+            st.number_input(
+                "Annual risk-free rate",
+                value=0.0,
+                step=0.005,
+                format="%.4f",
+                help=(
+                    "Used by Maximum "
+                    "Sharpe optimization."
+                ),
+            )
         )
-
-    else:
-        risk_free_rate = 0.0
 
     run_button = st.button(
         "Run Research",
         type="primary",
+        use_container_width=True,
+    )
+
+    compare_button = st.button(
+        "Compare Strategies",
         use_container_width=True,
     )
 
@@ -845,14 +1282,24 @@ with st.sidebar:
         )
 
 
-if run_button:
-    symbols = [
-        symbol.strip()
-        for symbol
-        in symbols_text.splitlines()
-        if symbol.strip()
-    ]
+# ---------------------------------------------------------------------
+# Input normalization
+# ---------------------------------------------------------------------
 
+
+symbols = [
+    symbol.strip()
+    for symbol in symbols_text.splitlines()
+    if symbol.strip()
+]
+
+
+# ---------------------------------------------------------------------
+# Single research request
+# ---------------------------------------------------------------------
+
+
+if run_button:
     payload = {
         "symbols": symbols,
         "start_date": (
@@ -878,8 +1325,12 @@ if run_button:
             benchmark_symbol.strip()
             or None
         ),
-        "min_weight": min_weight,
-        "max_weight": max_weight,
+        "min_weight": (
+            min_weight
+        ),
+        "max_weight": (
+            max_weight
+        ),
         "risk_free_rate": (
             risk_free_rate
         ),
@@ -923,6 +1374,94 @@ if run_button:
         )
 
 
+# ---------------------------------------------------------------------
+# Strategy comparison request
+# ---------------------------------------------------------------------
+
+
+if compare_button:
+    comparison_payload = {
+        "symbols": symbols,
+        "start_date": (
+            start_date.isoformat()
+        ),
+        "end_date": (
+            end_date.isoformat()
+        ),
+        "strategies": [
+            "equal_weight",
+            "minimum_variance",
+            "maximum_sharpe",
+        ],
+        "initial_capital": (
+            initial_capital
+        ),
+        "lookback_observations": int(
+            lookback_observations
+        ),
+        "rebalance_interval": int(
+            rebalance_interval
+        ),
+        "transaction_cost_rate": (
+            transaction_cost_rate
+        ),
+        "benchmark_symbol": (
+            benchmark_symbol.strip()
+            or None
+        ),
+        "min_weight": (
+            min_weight
+        ),
+        "max_weight": (
+            max_weight
+        ),
+        "risk_free_rate": (
+            risk_free_rate
+        ),
+        "observations_per_year": 252,
+        "confidence_level": 0.95,
+    }
+
+    try:
+        with st.spinner(
+            "Comparing strategies..."
+        ):
+            comparison = (
+                compare_strategies(
+                    payload=(
+                        comparison_payload
+                    ),
+                    api_url=api_url,
+                )
+            )
+
+        st.session_state[
+            "strategy_comparison"
+        ] = comparison
+
+        st.session_state[
+            "comparison_metadata"
+        ] = {
+            "symbols": symbols,
+            "start_date": (
+                start_date.isoformat()
+            ),
+            "end_date": (
+                end_date.isoformat()
+            ),
+        }
+
+    except Exception as exc:
+        st.error(
+            str(exc)
+        )
+
+
+# ---------------------------------------------------------------------
+# Retrieve session results
+# ---------------------------------------------------------------------
+
+
 result = st.session_state.get(
     "research_result"
 )
@@ -931,37 +1470,38 @@ metadata = st.session_state.get(
     "research_metadata"
 )
 
+comparison = (
+    st.session_state.get(
+        "strategy_comparison"
+    )
+)
+
+
+# ---------------------------------------------------------------------
+# Single research display
+# ---------------------------------------------------------------------
+
+
 if result is None:
     st.info(
         "Configure a portfolio in the sidebar "
-        "and click Run Research."
+        "and choose Run Research or "
+        "Compare Strategies."
     )
 
 else:
     if metadata is not None:
-        strategy_name = {
-            "equal_weight": (
-                "Equal Weight"
-            ),
-            "minimum_variance": (
-                "Minimum Variance"
-            ),
-            "maximum_sharpe": (
-                "Maximum Sharpe"
-            ),
-        }.get(
-            metadata["strategy"],
-            metadata["strategy"],
-        )
-
         st.markdown(
             (
-                f"**Strategy:** {strategy_name}  \n"
+                f"**Strategy:** "
+                f"{_strategy_display_name(metadata['strategy'])}"
+                f"  \n"
                 f"**Assets:** "
-                f"{len(metadata['symbols'])}  \n"
+                f"{len(metadata['symbols'])}"
+                f"  \n"
                 f"**Period:** "
-                f"{metadata['start_date']} → "
-                f"{metadata['end_date']}"
+                f"{metadata['start_date']} "
+                f"→ {metadata['end_date']}"
             )
         )
 
@@ -1013,97 +1553,15 @@ else:
             result
         )
 
-def _build_benchmark_return_frame(
-    result: dict,
-) -> pd.DataFrame | None:
-    benchmark_returns = result.get(
-        "benchmark_returns"
-    )
 
-    if not benchmark_returns:
-        return None
-
-    frame = pd.DataFrame(
-        benchmark_returns
-    )
-
-    frame["timestamp"] = pd.to_datetime(
-        frame["timestamp"]
-    )
-
-    return frame.set_index(
-        "timestamp"
-    )
+# ---------------------------------------------------------------------
+# Strategy comparison display
+# ---------------------------------------------------------------------
 
 
-def _build_growth_comparison_frame(
-    result: dict,
-) -> pd.DataFrame | None:
-    portfolio_value = (
-        _build_portfolio_value_frame(
-            result
-        )
-    )
+if comparison is not None:
+    st.divider()
 
-    benchmark_returns = (
-        _build_benchmark_return_frame(
-            result
-        )
-    )
-
-    if (
-        portfolio_value.empty
-        or benchmark_returns is None
-        or benchmark_returns.empty
-    ):
-        return None
-
-    portfolio_growth = (
-        portfolio_value["value"]
-        / portfolio_value["value"].iloc[0]
-    )
-
-    benchmark_growth = (
-        1.0
-        + benchmark_returns["value"]
-    ).cumprod()
-
-    frame = pd.concat(
-        [
-            portfolio_growth.rename(
-                "Portfolio"
-            ),
-            benchmark_growth.rename(
-                "Benchmark"
-            ),
-        ],
-        axis=1,
-        join="inner",
-    )
-
-    return frame.dropna()
-
-
-def _build_drawdown_frame(
-    result: dict,
-) -> pd.DataFrame:
-    portfolio_value = (
-        _build_portfolio_value_frame(
-            result
-        )
-    )
-
-    running_peak = (
-        portfolio_value["value"]
-        .cummax()
-    )
-
-    drawdown = (
-        portfolio_value["value"]
-        / running_peak
-        - 1.0
-    )
-
-    return drawdown.to_frame(
-        name="Drawdown"
+    _render_strategy_comparison(
+        comparison
     )
