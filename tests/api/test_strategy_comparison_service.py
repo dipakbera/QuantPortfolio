@@ -206,3 +206,68 @@ def test_execute_strategy_comparison_preserves_strategy_order():
         "equal_weight",
         "minimum_variance",
     ]
+
+class CountingFakeDataSource(
+    FakeDataSource
+):
+    def __init__(self):
+        self.calls = []
+
+    def get_daily_data(
+        self,
+        symbols,
+        start,
+        end,
+    ):
+        self.calls.append(
+            tuple(symbols)
+        )
+
+        return super().get_daily_data(
+            symbols=symbols,
+            start=start,
+            end=end,
+        )
+
+def test_strategy_comparison_reuses_market_data_across_strategies():
+    source = (
+        CountingFakeDataSource()
+    )
+
+    request = (
+        StrategyComparisonRequest(
+            symbols=[
+                "AAA",
+                "BBB",
+            ],
+            start_date=date(
+                2024,
+                1,
+                1,
+            ),
+            end_date=date(
+                2024,
+                12,
+                31,
+            ),
+            strategies=[
+                "equal_weight",
+                "minimum_variance",
+                "maximum_sharpe",
+            ],
+            lookback_observations=20,
+            rebalance_interval=10,
+        )
+    )
+
+    execute_strategy_comparison(
+        request=request,
+        data_source=source,
+    )
+
+    assert source.calls == [
+        (
+            "AAA",
+            "BBB",
+        )
+    ]

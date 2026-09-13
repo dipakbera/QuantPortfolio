@@ -1,7 +1,8 @@
 from datetime import datetime
 from io import BytesIO
-
 from zipfile import ZipFile
+
+import pandas as pd
 
 from quantportfolio.api.models import (
     BenchmarkResponse,
@@ -146,6 +147,36 @@ def _build_strategy_comparison() -> StrategyComparisonResponse:
     )
 
 
+def test_excel_export_accepts_timezone_aware_timestamps():
+    research = _build_research_response()
+
+    research = research.model_copy(
+        update={
+            "portfolio_value": [
+                research.portfolio_value[0].model_copy(
+                    update={
+                        "timestamp": pd.Timestamp(
+                            "2026-01-05",
+                            tz="UTC",
+                        )
+                    }
+                )
+            ],
+        }
+    )
+
+    result = build_research_excel(
+        research=research,
+    )
+
+    assert isinstance(
+        result,
+        bytes,
+    )
+
+    assert len(result) > 0
+
+
 def test_build_research_excel_returns_xlsx_bytes():
     workbook = build_research_excel(
         research=_build_research_response(),
@@ -167,10 +198,8 @@ def test_build_research_excel_contains_expected_sheets():
         ),
     )
 
-    from zipfile import ZipFile
-
     with ZipFile(
-            BytesIO(workbook)
+        BytesIO(workbook)
     ) as archive:
         workbook_xml = (
             archive.read(
@@ -192,8 +221,8 @@ def test_build_research_excel_contains_expected_sheets():
         "Strategy Comparison",
     ]:
         assert (
-                f'name="{sheet_name}"'
-                in workbook_xml
+            f'name="{sheet_name}"'
+            in workbook_xml
         )
 
 
@@ -203,7 +232,7 @@ def test_build_research_excel_omits_comparison_sheet_when_not_supplied():
     )
 
     with ZipFile(
-            BytesIO(workbook)
+        BytesIO(workbook)
     ) as archive:
         workbook_xml = (
             archive.read(
@@ -214,6 +243,6 @@ def test_build_research_excel_omits_comparison_sheet_when_not_supplied():
         )
 
     assert (
-            'name="Strategy Comparison"'
-            not in workbook_xml
+        'name="Strategy Comparison"'
+        not in workbook_xml
     )

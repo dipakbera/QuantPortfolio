@@ -1,3 +1,4 @@
+from datetime import datetime
 from io import BytesIO
 
 import pandas as pd
@@ -320,6 +321,93 @@ def _strategy_comparison_frame(
     )
 
 
+
+def _make_excel_safe(
+    frame: pd.DataFrame,
+) -> pd.DataFrame:
+    """
+    Return a copy whose datetime values are safe for Excel.
+
+    Excel does not support timezone-aware datetimes, so timezone
+    information is removed while preserving the displayed local
+    date/time value.
+    """
+    result = frame.copy()
+
+    for column in result.columns:
+        series = result[column]
+
+        if isinstance(
+            series.dtype,
+            pd.DatetimeTZDtype,
+        ):
+            result[column] = (
+                series.dt.tz_localize(None)
+            )
+            continue
+
+        if series.dtype == object:
+            result[column] = series.map(
+                _make_excel_safe_value
+            )
+
+    if isinstance(
+        result.index,
+        pd.DatetimeIndex,
+    ) and result.index.tz is not None:
+        result.index = (
+            result.index.tz_localize(None)
+        )
+
+    return result
+
+
+def _make_excel_safe_value(
+    value: object,
+) -> object:
+    """
+    Convert an individual timezone-aware datetime value to
+    timezone-naive form. Other values are returned unchanged.
+    """
+    if isinstance(
+        value,
+        pd.Timestamp,
+    ):
+        if value.tzinfo is not None:
+            return value.tz_localize(None)
+
+        return value
+
+    if isinstance(
+        value,
+        datetime,
+    ) and value.tzinfo is not None:
+        return value.replace(
+            tzinfo=None
+        )
+
+    return value
+
+
+def _write_frame(
+    writer: pd.ExcelWriter,
+    frame: pd.DataFrame,
+    *,
+    sheet_name: str,
+    index: bool = False,
+) -> None:
+    """
+    Write a DataFrame after normalizing unsupported Excel values.
+    """
+    _make_excel_safe(
+        frame
+    ).to_excel(
+        writer,
+        sheet_name=sheet_name,
+        index=index,
+    )
+
+
 def build_research_excel(
     research: ResearchResponse,
     comparison: (
@@ -386,79 +474,79 @@ def build_research_excel(
             "yyyy-mm-dd hh:mm:ss"
         ),
     ) as writer:
-        summary.to_excel(
+        _write_frame(
             writer,
+            summary,
             sheet_name="Summary",
-            index=False,
         )
 
-        _performance_frame(
-            research
-        ).to_excel(
+        _write_frame(
             writer,
+            _performance_frame(
+                research
+            ),
             sheet_name="Performance",
-            index=False,
         )
 
-        _trading_frame(
-            research
-        ).to_excel(
+        _write_frame(
             writer,
+            _trading_frame(
+                research
+            ),
             sheet_name="Trading",
-            index=False,
         )
 
-        _risk_frame(
-            research
-        ).to_excel(
+        _write_frame(
             writer,
+            _risk_frame(
+                research
+            ),
             sheet_name=(
                 "Risk Decomposition"
             ),
-            index=False,
         )
 
-        _benchmark_frame(
-            research
-        ).to_excel(
+        _write_frame(
             writer,
+            _benchmark_frame(
+                research
+            ),
             sheet_name="Benchmark",
-            index=False,
         )
 
-        _portfolio_value_frame(
-            research
-        ).to_excel(
+        _write_frame(
             writer,
+            _portfolio_value_frame(
+                research
+            ),
             sheet_name="Portfolio Value",
-            index=False,
         )
 
-        _returns_frame(
-            research
-        ).to_excel(
+        _write_frame(
             writer,
+            _returns_frame(
+                research
+            ),
             sheet_name="Net Returns",
-            index=False,
         )
 
-        _weights_frame(
-            research
-        ).to_excel(
+        _write_frame(
             writer,
+            _weights_frame(
+                research
+            ),
             sheet_name="Portfolio Weights",
-            index=False,
         )
 
         if comparison is not None:
-            _strategy_comparison_frame(
-                comparison
-            ).to_excel(
+            _write_frame(
                 writer,
+                _strategy_comparison_frame(
+                    comparison
+                ),
                 sheet_name=(
                     "Strategy Comparison"
                 ),
-                index=False,
             )
 
         workbook = writer.book

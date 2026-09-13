@@ -7,6 +7,11 @@ from pydantic import (
 
 from typing import Literal
 
+class ErrorResponse(BaseModel):
+    error: str
+    message: str
+    symbols: list[str] | None = None
+
 
 class StrategyComparisonRequest(BaseModel):
     symbols: list[str]

@@ -6,6 +6,94 @@ import httpx2
 DEFAULT_API_URL = "http://127.0.0.1:8000"
 
 
+class ApiClientError(RuntimeError):
+    """
+    Error returned by the QuantPortfolio API.
+    """
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        status_code: int | None = None,
+        error: str | None = None,
+        symbols: list[str] | None = None,
+    ) -> None:
+        super().__init__(message)
+
+        self.status_code = status_code
+        self.error = error
+        self.symbols = symbols
+
+
+def _raise_api_error(
+    response: Any,
+    *,
+    fallback_prefix: str,
+) -> None:
+    if response.status_code < 400:
+        return
+
+    try:
+        payload = response.json()
+    except Exception:
+        payload = None
+
+    if isinstance(
+        payload,
+        dict,
+    ):
+        message = payload.get(
+            "message"
+        )
+
+        error = payload.get(
+            "error"
+        )
+
+        symbols = payload.get(
+            "symbols"
+        )
+
+        if message:
+            raise ApiClientError(
+                message,
+                status_code=(
+                    response.status_code
+                ),
+                error=error,
+                symbols=symbols,
+            )
+
+        detail = payload.get(
+            "detail"
+        )
+
+        if detail:
+            raise ApiClientError(
+                f"{fallback_prefix}: {detail}",
+                status_code=(
+                    response.status_code
+                ),
+            )
+
+    text = getattr(
+        response,
+        "text",
+        "",
+    )
+
+    raise ApiClientError(
+        (
+            f"{fallback_prefix}: "
+            f"{text or 'Unknown API error.'}"
+        ),
+        status_code=(
+            response.status_code
+        ),
+    )
+
+
 def check_api_health(
     api_url: str = DEFAULT_API_URL,
 ) -> dict[str, Any]:
@@ -14,7 +102,12 @@ def check_api_health(
         timeout=10.0,
     )
 
-    response.raise_for_status()
+    _raise_api_error(
+        response,
+        fallback_prefix=(
+            "Health check failed"
+        ),
+    )
 
     return response.json()
 
@@ -29,20 +122,15 @@ def run_research(
         timeout=120.0,
     )
 
-    if response.status_code >= 400:
-        try:
-            detail = response.json().get(
-                "detail",
-                response.text,
-            )
-        except Exception:
-            detail = response.text
-
-        raise RuntimeError(
-            f"Research request failed: {detail}"
-        )
+    _raise_api_error(
+        response,
+        fallback_prefix=(
+            "Research request failed"
+        ),
+    )
 
     return response.json()
+
 
 def compare_strategies(
     payload: dict[str, Any],
@@ -54,17 +142,11 @@ def compare_strategies(
         timeout=180.0,
     )
 
-    if response.status_code >= 400:
-        try:
-            detail = response.json().get(
-                "detail",
-                response.text,
-            )
-        except Exception:
-            detail = response.text
-
-        raise RuntimeError(
-            f"Strategy comparison failed: {detail}"
-        )
+    _raise_api_error(
+        response,
+        fallback_prefix=(
+            "Strategy comparison failed"
+        ),
+    )
 
     return response.json()

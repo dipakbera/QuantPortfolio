@@ -10,12 +10,19 @@ from quantportfolio.api.research import (
 from quantportfolio.data.sources.base import (
     DataSource,
 )
-
+from quantportfolio.data.sources.cache import (
+    CachingDataSource,
+)
 
 def execute_strategy_comparison(
     request: StrategyComparisonRequest,
     data_source: DataSource,
 ) -> StrategyComparisonResponse:
+    cached_data_source = (
+        CachingDataSource(
+            data_source
+        )
+    )
     results: list[
         StrategyComparisonItem
     ] = []
@@ -61,7 +68,9 @@ def execute_strategy_comparison(
         research_response = (
             execute_research_request(
                 request=research_request,
-                data_source=data_source,
+                data_source=(
+                    cached_data_source
+                ),
             )
         )
 

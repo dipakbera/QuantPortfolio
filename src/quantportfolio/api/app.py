@@ -4,6 +4,10 @@ from quantportfolio.api.routes.research import (
     router as research_router,
 )
 
+from quantportfolio.api.errors import (
+    register_exception_handlers,
+)
+
 
 def create_app() -> FastAPI:
     application = FastAPI(
@@ -11,8 +15,13 @@ def create_app() -> FastAPI:
         version="0.1.0",
         description=(
             "HTTP API for portfolio research, "
-            "optimization, backtesting, and analytics."
+            "optimization, backtesting, "
+            "and analytics."
         ),
+    )
+
+    register_exception_handlers(
+        application
     )
 
     @application.get(
@@ -30,6 +39,5 @@ def create_app() -> FastAPI:
     )
 
     return application
-
 
 app = create_app()

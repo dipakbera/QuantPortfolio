@@ -19,6 +19,9 @@ from quantportfolio.reporting.excel import (
     build_research_excel,
 )
 
+from quantportfolio.reporting.csv import (
+    build_research_csv,
+)
 
 st.set_page_config(
     page_title="QuantPortfolio",
@@ -1620,3 +1623,94 @@ if result is not None:
         ),
         use_container_width=True,
     )
+
+    st.subheader(
+        "CSV Exports"
+    )
+
+    csv_col1, csv_col2 = (
+        st.columns(2)
+    )
+
+    portfolio_value_csv = (
+        build_research_csv(
+            research=research_model,
+            kind="portfolio_value",
+        )
+    )
+
+    csv_col1.download_button(
+        label=(
+            "Download Portfolio Value CSV"
+        ),
+        data=portfolio_value_csv,
+        file_name=(
+            "portfolio_value.csv"
+        ),
+        mime="text/csv",
+        use_container_width=True,
+    )
+
+    net_returns_csv = (
+        build_research_csv(
+            research=research_model,
+            kind="net_returns",
+        )
+    )
+
+    csv_col2.download_button(
+        label=(
+            "Download Net Returns CSV"
+        ),
+        data=net_returns_csv,
+        file_name=(
+            "net_returns.csv"
+        ),
+        mime="text/csv",
+        use_container_width=True,
+    )
+
+    csv_col3, csv_col4 = (
+        st.columns(2)
+    )
+
+    portfolio_weights_csv = (
+        build_research_csv(
+            research=research_model,
+            kind="portfolio_weights",
+        )
+    )
+
+    csv_col3.download_button(
+        label=(
+            "Download Portfolio Weights CSV"
+        ),
+        data=portfolio_weights_csv,
+        file_name=(
+            "portfolio_weights.csv"
+        ),
+        mime="text/csv",
+        use_container_width=True,
+    )
+
+    if comparison_model is not None:
+        strategy_comparison_csv = (
+            build_research_csv(
+                research=research_model,
+                comparison=comparison_model,
+                kind="strategy_comparison",
+            )
+        )
+
+        csv_col4.download_button(
+            label=(
+                "Download Strategy Comparison CSV"
+            ),
+            data=strategy_comparison_csv,
+            file_name=(
+                "strategy_comparison.csv"
+            ),
+            mime="text/csv",
+            use_container_width=True,
+        )
+
