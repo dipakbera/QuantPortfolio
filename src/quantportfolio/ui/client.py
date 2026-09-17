@@ -3,8 +3,11 @@ from typing import Any
 import httpx2
 
 
-DEFAULT_API_URL = "http://127.0.0.1:8000"
-
+# DEFAULT_API_URL = "http://127.0.0.1:8000"
+from quantportfolio.config import (
+    get_api_url,
+)
+DEFAULT_API_URL = get_api_url()
 
 class ApiClientError(RuntimeError):
     """
