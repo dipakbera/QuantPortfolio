@@ -315,3 +315,84 @@ class StrategyComparisonResponse(BaseModel):
     results: list[
         StrategyComparisonItem
     ]
+
+class SignalAnalysisRequest(BaseModel):
+    symbol: str
+    benchmark_symbol: str
+
+    start_date: date
+    end_date: date
+
+    trend_window: int = Field(
+        default=50,
+        gt=0,
+    )
+
+    momentum_periods: int = Field(
+        default=20,
+        gt=0,
+    )
+
+    volatility_recent_window: int = Field(
+        default=20,
+        ge=2,
+    )
+
+    volatility_reference_window: int = Field(
+        default=20,
+        ge=2,
+    )
+
+    relative_strength_periods: int = Field(
+        default=20,
+        gt=0,
+    )
+
+    initial_capital: float = Field(
+        default=100_000.0,
+        gt=0,
+    )
+
+    transaction_cost_rate: float = Field(
+        default=0.0,
+        ge=0,
+    )
+
+    risk_free_rate: float = 0.0
+
+    observations_per_year: int = Field(
+        default=252,
+        gt=0,
+    )
+
+
+class SignalEvidenceResponse(BaseModel):
+    direction: str
+    value: float | None
+    reason: str
+
+
+class SignalPerformanceResponse(BaseModel):
+    total_return: float
+    annualized_return: float
+    annualized_volatility: float
+    sharpe_ratio: float
+    maximum_drawdown: float
+
+
+class SignalAnalysisResponse(BaseModel):
+    symbol: str
+    benchmark_symbol: str
+
+    indication: str
+    score: int
+    available_signals: int
+    reason: str
+
+    trend: SignalEvidenceResponse
+    momentum: SignalEvidenceResponse
+    volatility: SignalEvidenceResponse
+    relative_strength: SignalEvidenceResponse
+
+    strategy_performance: SignalPerformanceResponse
+    buy_and_hold_performance: SignalPerformanceResponse

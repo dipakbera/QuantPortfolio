@@ -8,6 +8,9 @@ from quantportfolio.api.errors import (
     register_exception_handlers,
 )
 
+from quantportfolio.api.routes.signals import (
+    router as signals_router,
+)
 
 def create_app() -> FastAPI:
     application = FastAPI(
@@ -36,6 +39,10 @@ def create_app() -> FastAPI:
 
     application.include_router(
         research_router
+    )
+
+    application.include_router(
+        signals_router
     )
 
     return application
