@@ -31,6 +31,10 @@ from quantportfolio.signals.evaluation import (
     SignalStrategyEvaluation,
     evaluate_signal_backtest,
 )
+from quantportfolio.signals.analysis import (
+    StockSignalAnalysis,
+    analyze_stock_signal,
+)
 
 __all__ = [
     "CompositeSignalResult",
@@ -48,4 +52,6 @@ __all__ = [
     "SignalStrategyEvaluation",
     "evaluate_signal_backtest",
     "SignalPerformanceSummary",
+    "StockSignalAnalysis",
+    "analyze_stock_signal",
 ]
