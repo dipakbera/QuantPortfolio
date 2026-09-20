@@ -5,8 +5,14 @@ from quantportfolio.signals.models import (
 from quantportfolio.signals.momentum import (
     rate_of_change_signal,
 )
+from quantportfolio.signals.relative_strength import (
+    relative_strength_signal,
+)
 from quantportfolio.signals.trend import (
     moving_average_trend_signal,
+)
+from quantportfolio.signals.volatility import (
+    relative_volatility_signal,
 )
 
 __all__ = [
@@ -14,4 +20,6 @@ __all__ = [
     "SignalResult",
     "moving_average_trend_signal",
     "rate_of_change_signal",
+    "relative_strength_signal",
+    "relative_volatility_signal",
 ]
