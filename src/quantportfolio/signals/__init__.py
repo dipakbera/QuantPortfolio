@@ -1,3 +1,8 @@
+from quantportfolio.signals.composite import (
+    CompositeSignalResult,
+    InvestmentIndication,
+    composite_signal,
+)
 from quantportfolio.signals.models import (
     SignalDirection,
     SignalResult,
@@ -16,8 +21,11 @@ from quantportfolio.signals.volatility import (
 )
 
 __all__ = [
+    "CompositeSignalResult",
+    "InvestmentIndication",
     "SignalDirection",
     "SignalResult",
+    "composite_signal",
     "moving_average_trend_signal",
     "rate_of_change_signal",
     "relative_strength_signal",
