@@ -22,6 +22,10 @@ from quantportfolio.signals.volatility import (
 from quantportfolio.signals.history import (
     generate_composite_signal_history,
 )
+from quantportfolio.signals.backtest import (
+    SignalBacktestResult,
+    backtest_signal_strategy,
+)
 
 __all__ = [
     "CompositeSignalResult",
@@ -34,4 +38,6 @@ __all__ = [
     "relative_strength_signal",
     "relative_volatility_signal",
     "generate_composite_signal_history",
+    "SignalBacktestResult",
+    "backtest_signal_strategy",
 ]
