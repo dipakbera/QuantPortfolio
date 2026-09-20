@@ -19,6 +19,9 @@ from quantportfolio.signals.trend import (
 from quantportfolio.signals.volatility import (
     relative_volatility_signal,
 )
+from quantportfolio.signals.history import (
+    generate_composite_signal_history,
+)
 
 __all__ = [
     "CompositeSignalResult",
@@ -30,4 +33,5 @@ __all__ = [
     "rate_of_change_signal",
     "relative_strength_signal",
     "relative_volatility_signal",
+    "generate_composite_signal_history",
 ]
