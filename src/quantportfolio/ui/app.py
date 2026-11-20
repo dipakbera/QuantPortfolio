@@ -5,6 +5,7 @@ import streamlit as st
 
 from quantportfolio.ui.client import (
     DEFAULT_API_URL,
+    analyze_stock_signal,
     check_api_health,
     compare_strategies,
     run_research,
@@ -22,7 +23,9 @@ from quantportfolio.reporting.excel import (
 from quantportfolio.reporting.csv import (
     build_research_csv,
 )
-
+from quantportfolio.data.universe import (
+    load_nse_equity_universe,
+)
 st.set_page_config(
     page_title="QuantPortfolio",
     page_icon="📈",
@@ -33,7 +36,22 @@ st.set_page_config(
 # ---------------------------------------------------------------------
 # Display helpers
 # ---------------------------------------------------------------------
+@st.cache_data(
+    ttl=86_400,
+    show_spinner=False,
+)
+def _load_nse_stock_options():
+    securities = (
+        load_nse_equity_universe()
+    )
 
+    return {
+        (
+            f"{security.name} "
+            f"({security.yahoo_symbol})"
+        ): security.yahoo_symbol
+        for security in securities
+    }
 
 def _strategy_display_name(
     strategy: str,
@@ -685,7 +703,7 @@ def _render_performance(
         pd.DataFrame(
             rows
         ),
-        use_container_width=True,
+        width="stretch",
         hide_index=True,
     )
 
@@ -727,7 +745,7 @@ def _render_risk(
 
     st.dataframe(
         frame,
-        use_container_width=True,
+        width="stretch",
         hide_index=True,
     )
 
@@ -796,7 +814,7 @@ def _render_allocation(
 
         st.dataframe(
             latest,
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
         )
 
@@ -979,7 +997,7 @@ def _render_strategy_comparison(
 
     st.dataframe(
         display_table,
-        use_container_width=True,
+        width="stretch",
         hide_index=True,
     )
 
@@ -1107,6 +1125,258 @@ def _render_strategy_comparison(
             drawdown
         )
 
+def _render_stock_signal_analysis(
+    result: dict,
+) -> None:
+    st.header(
+        "Stock Signal Analysis"
+    )
+
+    st.caption(
+        "Quantitative decision-support indication "
+        "based on trend, momentum, volatility, "
+        "and benchmark-relative strength."
+    )
+
+    indication = result[
+        "indication"
+    ].replace(
+        "_",
+        " ",
+    ).upper()
+
+    top_columns = st.columns(3)
+
+    top_columns[0].metric(
+        "Current Indication",
+        indication,
+    )
+
+    top_columns[1].metric(
+        "Composite Score",
+        str(
+            result["score"]
+        ),
+    )
+
+    top_columns[2].metric(
+        "Signals Available",
+        (
+            f"{result['available_signals']}"
+            " / 4"
+        ),
+    )
+
+    st.caption(
+        result["reason"]
+    )
+
+    st.caption(
+        "This is a quantitative model indication, "
+        "not a guarantee of future performance "
+        "or personalized investment advice."
+    )
+
+    st.subheader(
+        "Signal Evidence"
+    )
+
+    evidence_rows = []
+
+    signal_definitions = [
+        (
+            "Trend",
+            "trend",
+        ),
+        (
+            "Momentum",
+            "momentum",
+        ),
+        (
+            "Volatility",
+            "volatility",
+        ),
+        (
+            "Relative Strength",
+            "relative_strength",
+        ),
+    ]
+
+    for label, key in signal_definitions:
+        signal = result[key]
+
+        value = signal.get(
+            "value"
+        )
+
+        if value is None:
+            display_value = "N/A"
+
+        elif key == "trend":
+            display_value = (
+                f"{value:,.2f}"
+            )
+
+        elif key == "volatility":
+            display_value = (
+                f"{value:.2f}x"
+            )
+
+        else:
+            display_value = (
+                f"{value:.2%}"
+            )
+
+        evidence_rows.append(
+            {
+                "Signal": label,
+                "Direction": (
+                    signal[
+                        "direction"
+                    ]
+                    .replace(
+                        "_",
+                        " ",
+                    )
+                    .title()
+                ),
+                "Value": (
+                    display_value
+                ),
+                "Reason": (
+                    signal["reason"]
+                ),
+            }
+        )
+
+    st.dataframe(
+        pd.DataFrame(
+            evidence_rows
+        ),
+        width="stretch",
+        hide_index=True,
+    )
+
+    st.subheader(
+        "Historical Validation"
+    )
+
+    strategy = result[
+        "strategy_performance"
+    ]
+
+    buy_hold = result[
+        "buy_and_hold_performance"
+    ]
+
+    performance_rows = [
+        {
+            "Metric": "Total Return",
+            "Signal Strategy": (
+                _format_percent(
+                    strategy[
+                        "total_return"
+                    ]
+                )
+            ),
+            "Buy & Hold": (
+                _format_percent(
+                    buy_hold[
+                        "total_return"
+                    ]
+                )
+            ),
+        },
+        {
+            "Metric": (
+                "Annualized Return"
+            ),
+            "Signal Strategy": (
+                _format_percent(
+                    strategy[
+                        "annualized_return"
+                    ]
+                )
+            ),
+            "Buy & Hold": (
+                _format_percent(
+                    buy_hold[
+                        "annualized_return"
+                    ]
+                )
+            ),
+        },
+        {
+            "Metric": (
+                "Annualized Volatility"
+            ),
+            "Signal Strategy": (
+                _format_percent(
+                    strategy[
+                        "annualized_volatility"
+                    ]
+                )
+            ),
+            "Buy & Hold": (
+                _format_percent(
+                    buy_hold[
+                        "annualized_volatility"
+                    ]
+                )
+            ),
+        },
+        {
+            "Metric": "Sharpe Ratio",
+            "Signal Strategy": (
+                _format_number(
+                    strategy[
+                        "sharpe_ratio"
+                    ]
+                )
+            ),
+            "Buy & Hold": (
+                _format_number(
+                    buy_hold[
+                        "sharpe_ratio"
+                    ]
+                )
+            ),
+        },
+        {
+            "Metric": (
+                "Maximum Drawdown"
+            ),
+            "Signal Strategy": (
+                _format_percent(
+                    strategy[
+                        "maximum_drawdown"
+                    ]
+                )
+            ),
+            "Buy & Hold": (
+                _format_percent(
+                    buy_hold[
+                        "maximum_drawdown"
+                    ]
+                )
+            ),
+        },
+    ]
+
+    st.dataframe(
+        pd.DataFrame(
+            performance_rows
+        ),
+        width="stretch",
+        hide_index=True,
+    )
+
+    st.caption(
+        "Historical validation compares the "
+        "signal strategy with continuous "
+        "buy-and-hold over the selected period."
+    )
+
 
 # ---------------------------------------------------------------------
 # Main page
@@ -1133,6 +1403,14 @@ with st.sidebar:
         "Research Configuration"
     )
 
+    start_date = st.date_input(
+        "Start date",
+        value=date(
+            2023,
+            1,
+            1,
+        ),
+    )
     api_url = st.text_input(
         "API URL",
         value=DEFAULT_API_URL,
@@ -1152,14 +1430,6 @@ with st.sidebar:
         ),
     )
 
-    start_date = st.date_input(
-        "Start date",
-        value=date(
-            2023,
-            1,
-            1,
-        ),
-    )
 
     end_date = st.date_input(
         "End date",
@@ -1268,12 +1538,104 @@ with st.sidebar:
     run_button = st.button(
         "Run Research",
         type="primary",
-        use_container_width=True,
+        width="stretch",
     )
 
     compare_button = st.button(
         "Compare Strategies",
-        use_container_width=True,
+        width="stretch",
+    )
+    st.divider()
+
+    st.header(
+        "Stock Signal Analysis"
+    )
+
+    try:
+        nse_options = (
+            _load_nse_stock_options()
+        )
+
+        option_labels = list(
+            nse_options.keys()
+        )
+
+        default_index = 0
+
+        for index, label in enumerate(
+                option_labels
+        ):
+            if nse_options[label] == "INFY.NS":
+                default_index = index
+                break
+
+        selected_stock = st.selectbox(
+            "Stock",
+            options=option_labels,
+            index=default_index,
+            help=(
+                "Search by NSE company name "
+                "or Yahoo Finance symbol."
+            ),
+        )
+
+        signal_symbol = (
+            nse_options[selected_stock]
+        )
+
+    except Exception as exc:
+        st.warning(
+            "Could not load the NSE stock list. "
+            "Enter the Yahoo Finance symbol manually."
+        )
+
+        signal_symbol = st.text_input(
+            "Stock symbol",
+            value="INFY.NS",
+        )
+
+    with st.expander(
+        "Signal Settings",
+        expanded=False,
+    ):
+        signal_trend_window = st.number_input(
+            "Trend window",
+            min_value=2,
+            value=50,
+            step=1,
+        )
+
+        signal_momentum_periods = st.number_input(
+            "Momentum periods",
+            min_value=1,
+            value=20,
+            step=1,
+        )
+
+        signal_volatility_recent = st.number_input(
+            "Recent volatility window",
+            min_value=2,
+            value=20,
+            step=1,
+        )
+
+        signal_volatility_reference = st.number_input(
+            "Reference volatility window",
+            min_value=2,
+            value=20,
+            step=1,
+        )
+
+        signal_relative_strength = st.number_input(
+            "Relative strength periods",
+            min_value=1,
+            value=20,
+            step=1,
+        )
+
+    analyze_signal_button = st.button(
+        "Analyze Stock",
+        width="stretch",
     )
 
     try:
@@ -1468,6 +1830,89 @@ if compare_button:
             str(exc)
         )
 
+# ---------------------------------------------------------------------
+# Stock signal analysis request
+# ---------------------------------------------------------------------
+
+
+if analyze_signal_button:
+    signal_payload = {
+        "symbol": (
+            signal_symbol.strip()
+        ),
+        "benchmark_symbol": (
+            benchmark_symbol.strip()
+        ),
+        "start_date": (
+            start_date.isoformat()
+        ),
+        "end_date": (
+            end_date.isoformat()
+        ),
+        "trend_window": int(
+            signal_trend_window
+        ),
+        "momentum_periods": int(
+            signal_momentum_periods
+        ),
+        "volatility_recent_window": int(
+            signal_volatility_recent
+        ),
+        "volatility_reference_window": int(
+            signal_volatility_reference
+        ),
+        "relative_strength_periods": int(
+            signal_relative_strength
+        ),
+        "initial_capital": (
+            initial_capital
+        ),
+        "transaction_cost_rate": (
+            transaction_cost_rate
+        ),
+        "risk_free_rate": (
+            risk_free_rate
+        ),
+        "observations_per_year": 252,
+    }
+
+    try:
+        with st.spinner(
+            "Analyzing stock signals..."
+        ):
+            signal_result = (
+                analyze_stock_signal(
+                    payload=signal_payload,
+                    api_url=api_url,
+                )
+            )
+
+        st.session_state[
+            "stock_signal_result"
+        ] = signal_result
+
+        st.session_state[
+            "stock_signal_metadata"
+        ] = {
+            "symbol": (
+                signal_symbol.strip()
+            ),
+            "benchmark_symbol": (
+                benchmark_symbol.strip()
+            ),
+            "start_date": (
+                start_date.isoformat()
+            ),
+            "end_date": (
+                end_date.isoformat()
+            ),
+        }
+
+    except Exception as exc:
+        st.error(
+            str(exc)
+        )
+
 
 # ---------------------------------------------------------------------
 # Retrieve session results
@@ -1485,6 +1930,17 @@ metadata = st.session_state.get(
 comparison = (
     st.session_state.get(
         "strategy_comparison"
+    )
+)
+signal_result = (
+    st.session_state.get(
+        "stock_signal_result"
+    )
+)
+
+signal_metadata = (
+    st.session_state.get(
+        "stock_signal_metadata"
     )
 )
 
@@ -1578,6 +2034,29 @@ if comparison is not None:
         comparison
     )
 
+if signal_result is not None:
+    st.divider()
+
+    if signal_metadata is not None:
+        st.markdown(
+            (
+                f"**Stock:** "
+                f"{signal_metadata['symbol']}"
+                f"  \n"
+                f"**Benchmark:** "
+                f"{signal_metadata['benchmark_symbol']}"
+                f"  \n"
+                f"**Period:** "
+                f"{signal_metadata['start_date']} "
+                f"→ "
+                f"{signal_metadata['end_date']}"
+            )
+        )
+
+    _render_stock_signal_analysis(
+        signal_result
+    )
+
 if result is not None:
     st.divider()
 
@@ -1621,7 +2100,7 @@ if result is not None:
             "vnd.openxmlformats-officedocument."
             "spreadsheetml.sheet"
         ),
-        use_container_width=True,
+        width="stretch",
     )
 
     st.subheader(
@@ -1648,7 +2127,7 @@ if result is not None:
             "portfolio_value.csv"
         ),
         mime="text/csv",
-        use_container_width=True,
+        width="stretch",
     )
 
     net_returns_csv = (
@@ -1667,7 +2146,7 @@ if result is not None:
             "net_returns.csv"
         ),
         mime="text/csv",
-        use_container_width=True,
+        width="stretch",
     )
 
     csv_col3, csv_col4 = (
@@ -1690,7 +2169,7 @@ if result is not None:
             "portfolio_weights.csv"
         ),
         mime="text/csv",
-        use_container_width=True,
+        width="stretch",
     )
 
     if comparison_model is not None:
@@ -1711,6 +2190,6 @@ if result is not None:
                 "strategy_comparison.csv"
             ),
             mime="text/csv",
-            use_container_width=True,
+            width="stretch",
         )
 

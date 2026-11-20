@@ -65,3 +65,52 @@ def test_security_resolution_requires_review_for_fuzzy_match():
         result.candidate_symbol
         == "TATAPOWER.NS"
     )
+
+def test_security_resolution_uses_confirmed_alias():
+    universe = [
+        NseSecurity(
+            symbol="IRFC",
+            name=(
+                "Indian Railway Finance "
+                "Corporation Limited"
+            ),
+            series="EQ",
+        ),
+    ]
+
+    result = resolve_security_name(
+        "INDIAN RAILWAY FIN CORP L",
+        universe,
+    )
+
+    assert (
+        result.status
+        is SecurityResolutionStatus.RESOLVED
+    )
+    assert result.resolved_symbol == "IRFC.NS"
+    assert result.score == 1.0
+
+def test_security_resolution_does_not_accept_alias_missing_from_universe():
+    universe = [
+        NseSecurity(
+            symbol="ITC",
+            name="ITC Limited",
+            series="EQ",
+        ),
+    ]
+
+    result = resolve_security_name(
+        "BROKER OLD NAME",
+        universe,
+        aliases={
+            "BROKER OLD NAME": "OLDSYMBOL",
+        },
+        review_threshold=0.99,
+    )
+
+    assert (
+        result.status
+        is SecurityResolutionStatus.UNRESOLVED
+    )
+    assert result.resolved_symbol is None
+

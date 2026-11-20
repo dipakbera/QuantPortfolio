@@ -789,9 +789,6 @@ Current baseline: 79/79 tests passed.
 Completed: Data Layer, YahooDataSource, Return Engine, Statistics Engine, Portfolio Mathematics, Portfolio Constraints, combined mandate validation, and SciPy constraint adapter.
 
 Next stage: Optimization Engine.
-Start with constrained minimum-variance optimization.
-
-Act as my QuantPortfolio mentor:
 - Explain mathematics and architecture before code.
 - Then provide exact test-first code and file paths together.
 - Preserve symbol-based alignment.
@@ -816,84 +813,6 @@ QuantPortfolio is a modular quantitative portfolio research platform.
 
 The intended end-user workflow is:
 
-Market Data
-    ↓
-Data Validation / Normalization
-    ↓
-Returns
-    ↓
-Statistics
-    ↓
-Portfolio Mathematics
-    ↓
-Portfolio Constraints
-    ↓
-Optimization
-    ↓
-Efficient Frontier
-    ↓
-Portfolio Selection
-    ↓
-Walk-forward Backtesting
-    ↓
-Risk & Performance Analytics
-    ↓
-Reporting / API / UI
-
-The platform should eventually support NSE stocks as well as other markets through
-provider-specific data sources while keeping the quantitative/optimization layers
-market-agnostic.
-
-CURRENT PROJECT STATUS
----------------------
-Completed:
-- Data layer and provider architecture
-- YahooDataSource
-- Return engine
-- Statistics engine
-- Portfolio mathematics
-- Portfolio constraints
-- Combined mandate validation
-- SciPy constraint adapter
-- Core optimization engine
-- Constrained minimum-variance optimization
-- Constrained maximum-Sharpe optimization
-- Target-return optimization
-- Target-volatility optimization
-- Efficient frontier generation
-- Frontier portfolio selection
-- Backtesting foundation
-- Rebalance scheduling
-- Look-ahead protection
-- Holding-period portfolio returns
-- Backtest strategy interface
-- Turnover calculation
-- Symbol-aligned turnover
-- Transaction costs
-- Initial portfolio formation
-- Portfolio value calculation
-- BacktestResult
-- Rolling backtest engine
-
-LATEST KNOWN TEST STATUS
-------------------------
-147 tests passed.
-
-IMPORTANT:
-The exact current test count may have changed if I continue development.
-Always run the test suite before deciding the next implementation step.
-
-LATEST GIT HISTORY
-------------------
-The recent checkpoints included:
-
-e3325c9 Add holding-period portfolio return calculation
-13c5f5c Add backtest configuration and rebalance scheduling
-2a45f54 Add efficient frontier portfolio selection
-e06420f Add efficient frontier generation
-be58af0 Add constrained target-volatility optimization
-0121bf0 Add constrained target-return optimization
-cc7190d Extract shared optimization utilities
 e90db0b Add constrained maximum Sharpe optimization
 92896a3 Add optimization result model
 8ca707b Add constrained minimum-variance optimization
@@ -927,14 +846,14 @@ Backtesting is the current active development phase.
 The backtesting architecture currently includes:
 
 src/quantportfolio/backtesting/
-    models.py
-    validation.py
-    schedule.py
-    returns.py
-    capital.py
-    costs.py
-    engine.py
-    __init__.py
+models.py
+validation.py
+schedule.py
+returns.py
+capital.py
+costs.py
+engine.py
+__init__.py
 
 Core models include:
 
@@ -945,8 +864,8 @@ BacktestResult
 The strategy interface is conceptually:
 
 BacktestStrategy = Callable[
-    [ReturnData, RebalanceWindow],
-    PortfolioWeights,
+[ReturnData, RebalanceWindow],
+PortfolioWeights,
 ]
 
 The backtest must remain walk-forward and must NEVER expose future
@@ -957,13 +876,13 @@ IMPORTANT DESIGN PRINCIPLES
 1. Explain the mathematics and architecture BEFORE writing code.
 
 2. Use test-first development:
-   - Define the intended behaviour.
-   - Add tests.
-   - Run tests.
-   - Implement the smallest correct change.
-   - Run the full test suite.
-   - Fix regressions.
-   - Only then checkpoint.
+    - Define the intended behaviour.
+    - Add tests.
+    - Run tests.
+    - Implement the smallest correct change.
+    - Run the full test suite.
+    - Fix regressions.
+    - Only then checkpoint.
 
 3. Proceed ONE logical component at a time.
 
@@ -987,10 +906,10 @@ IMPORTANT DESIGN PRINCIPLES
 10. Avoid premature UI/API work until the quantitative core is complete.
 
 11. After each MAJOR component:
-       - run the complete pytest suite
-       - verify the result
-       - update projectsummary.md if appropriate
-       - create a Git checkpoint commit
+    - run the complete pytest suite
+    - verify the result
+    - update projectsummary.md if appropriate
+    - create a Git checkpoint commit
 
 12. Never silently change project architecture.
 
@@ -1075,6 +994,87 @@ Important architectural principle:
 are market-agnostic quantitative concerns."
 
 Do NOT create NSE-specific optimization logic.
+Start with constrained minimum-variance optimization.
+
+Act as my QuantPortfolio mentor:
+Market Data
+↓
+Data Validation / Normalization
+↓
+Returns
+↓
+Statistics
+↓
+Portfolio Mathematics
+↓
+Portfolio Constraints
+↓
+Optimization
+↓
+Efficient Frontier
+↓
+Portfolio Selection
+↓
+Walk-forward Backtesting
+↓
+Risk & Performance Analytics
+↓
+Reporting / API / UI
+
+The platform should eventually support NSE stocks as well as other markets through
+provider-specific data sources while keeping the quantitative/optimization layers
+market-agnostic.
+
+CURRENT PROJECT STATUS
+---------------------
+Completed:
+- Data layer and provider architecture
+- YahooDataSource
+- Return engine
+- Statistics engine
+- Portfolio mathematics
+- Portfolio constraints
+- Combined mandate validation
+- SciPy constraint adapter
+- Core optimization engine
+- Constrained minimum-variance optimization
+- Constrained maximum-Sharpe optimization
+- Target-return optimization
+- Target-volatility optimization
+- Efficient frontier generation
+- Frontier portfolio selection
+- Backtesting foundation
+- Rebalance scheduling
+- Look-ahead protection
+- Holding-period portfolio returns
+- Backtest strategy interface
+- Turnover calculation
+- Symbol-aligned turnover
+- Transaction costs
+- Initial portfolio formation
+- Portfolio value calculation
+- BacktestResult
+- Rolling backtest engine
+
+LATEST KNOWN TEST STATUS
+------------------------
+147 tests passed.
+
+IMPORTANT:
+The exact current test count may have changed if I continue development.
+Always run the test suite before deciding the next implementation step.
+
+LATEST GIT HISTORY
+------------------
+The recent checkpoints included:
+
+e3325c9 Add holding-period portfolio return calculation
+13c5f5c Add backtest configuration and rebalance scheduling
+2a45f54 Add efficient frontier portfolio selection
+e06420f Add efficient frontier generation
+be58af0 Add constrained target-volatility optimization
+0121bf0 Add constrained target-return optimization
+cc7190d Extract shared optimization utilities
 
 MENTORING STYLE
 ---------------

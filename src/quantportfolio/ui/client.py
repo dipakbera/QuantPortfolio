@@ -153,3 +153,22 @@ def compare_strategies(
     )
 
     return response.json()
+
+def analyze_stock_signal(
+    payload: dict[str, Any],
+    api_url: str = DEFAULT_API_URL,
+) -> dict[str, Any]:
+    response = httpx2.post(
+        f"{api_url}/signals/analyze",
+        json=payload,
+        timeout=120.0,
+    )
+
+    _raise_api_error(
+        response,
+        fallback_prefix=(
+            "Stock signal analysis failed"
+        ),
+    )
+
+    return response.json()

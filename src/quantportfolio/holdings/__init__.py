@@ -13,6 +13,14 @@ from quantportfolio.holdings.resolution import (
     resolve_security_name,
     resolve_security_names,
 )
+from quantportfolio.holdings.service import (
+    HoldingResolutionRecord,
+    build_holding_resolution_frame,
+    resolve_imported_holdings,
+)
+from quantportfolio.holdings.aliases import (
+    DEFAULT_SECURITY_ALIASES,
+)
 
 __all__ = [
     "ImportedHolding",
@@ -22,4 +30,8 @@ __all__ = [
     "SecurityResolutionStatus",
     "resolve_security_name",
     "resolve_security_names",
+    "HoldingResolutionRecord",
+    "build_holding_resolution_frame",
+    "resolve_imported_holdings",
+    "DEFAULT_SECURITY_ALIASES",
 ]
