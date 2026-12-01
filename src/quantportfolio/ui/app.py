@@ -3,6 +3,12 @@ from datetime import date
 import pandas as pd
 import streamlit as st
 
+import subprocess
+import sys
+import time
+from urllib.parse import urlparse
+import httpx
+
 from quantportfolio.ui.client import (
     DEFAULT_API_URL,
     analyze_stock_signal,
@@ -31,6 +37,47 @@ st.set_page_config(
     page_icon="📈",
     layout="wide",
 )
+
+@st.cache_resource
+def _ensure_local_api_running(base_url: str) -> None:
+    parsed = urlparse(base_url)
+    host = parsed.hostname or "127.0.0.1"
+    port = str(parsed.port or 8000)
+
+    # Check if already running (e.g., during local development)
+    try:
+        httpx.get(f"{base_url.rstrip('/')}/health", timeout=1.0)
+        return
+    except Exception:
+        pass
+
+    # Start FastAPI server in the background
+    # NOTE: Verify that 'quantportfolio.api.main:app' matches your FastAPI app file
+    subprocess.Popen(
+        [
+            sys.executable,
+            "-m",
+            "uvicorn",
+            "quantportfolio.api.main:app",
+            "--host",
+            host,
+            "--port",
+            port,
+        ],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+    # Wait up to 5 seconds for Uvicorn to finish starting
+    for _ in range(10):
+        try:
+            httpx.get(f"{base_url.rstrip('/')}/health", timeout=0.5)
+            break
+        except Exception:
+            time.sleep(0.5)
+
+
+_ensure_local_api_running(DEFAULT_API_URL)
 
 
 # ---------------------------------------------------------------------
