@@ -38,35 +38,62 @@ st.set_page_config(
     layout="wide",
 )
 
+import importlib
+import os
+import pkgutil
+import subprocess
+import sys
+import tempfile
+import time
+from urllib.parse import urlparse
+
+from fastapi import FastAPI
+import quantportfolio.api as api_pkg
+
+
+def _find_fastapi_target() -> str:
+    module_names = [api_pkg.__name__] + [
+        mod.name
+        for mod in pkgutil.iter_modules(api_pkg.__path__, api_pkg.__name__ + ".")
+    ]
+    for mod_name in module_names:
+        mod = importlib.import_module(mod_name)
+        for attr_name, obj in vars(mod).items():
+            if isinstance(obj, FastAPI):
+                return f"{mod_name}:{attr_name}"
+    raise RuntimeError("No FastAPI instance found inside quantportfolio.api")
+
+
 @st.cache_resource
-def _ensure_local_api_running(base_url: str) -> bool:
+def _ensure_local_api_running(base_url: str):
     parsed = urlparse(base_url)
     host = parsed.hostname or "127.0.0.1"
     port = str(parsed.port or 8000)
 
     try:
         if check_api_health(base_url).get("status") == "ok":
-            return True
+            return None
     except Exception:
         pass
 
+    asgi_target = _find_fastapi_target()
     env = os.environ.copy()
     env["PYTHONPATH"] = "/mount/src/quantportfolio/src:" + env.get("PYTHONPATH", "")
 
+    log_file = tempfile.TemporaryFile(mode="w+", encoding="utf-8")
     proc = subprocess.Popen(
         [
             sys.executable,
             "-m",
             "uvicorn",
-            "quantportfolio.api.main:app",
+            asgi_target,
             "--host",
             host,
             "--port",
             port,
         ],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
+        stdout=log_file,
+        stderr=subprocess.STDOUT,
         env=env,
     )
 
@@ -75,19 +102,19 @@ def _ensure_local_api_running(base_url: str) -> bool:
             break
         try:
             if check_api_health(base_url).get("status") == "ok":
-                return True
+                return proc
         except Exception:
             time.sleep(0.5)
 
-    stderr_output = proc.stderr.read() if proc.stderr else "No error output captured."
-    raise RuntimeError(f"Failed to start API at {base_url}:\n{stderr_output}")
+    log_file.seek(0)
+    startup_logs = log_file.read() or "No error output captured."
+    raise RuntimeError(f"Failed to start API ({asgi_target}) at {base_url}:\n{startup_logs}")
 
 
 try:
     _ensure_local_api_running(DEFAULT_API_URL)
 except Exception as api_err:
     st.error(str(api_err))
-
 
 # ---------------------------------------------------------------------
 # Display helpers
