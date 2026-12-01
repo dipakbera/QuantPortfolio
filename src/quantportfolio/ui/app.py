@@ -7,7 +7,6 @@ import subprocess
 import sys
 import time
 from urllib.parse import urlparse
-import httpx
 
 from quantportfolio.ui.client import (
     DEFAULT_API_URL,
@@ -44,15 +43,14 @@ def _ensure_local_api_running(base_url: str) -> None:
     host = parsed.hostname or "127.0.0.1"
     port = str(parsed.port or 8000)
 
-    # Check if already running (e.g., during local development)
+    # Check if the API is already running
     try:
-        httpx.get(f"{base_url.rstrip('/')}/health", timeout=1.0)
-        return
+        if check_api_health(base_url).get("status") == "ok":
+            return
     except Exception:
         pass
 
     # Start FastAPI server in the background
-    # NOTE: Verify that 'quantportfolio.api.main:app' matches your FastAPI app file
     subprocess.Popen(
         [
             sys.executable,
@@ -71,8 +69,8 @@ def _ensure_local_api_running(base_url: str) -> None:
     # Wait up to 5 seconds for Uvicorn to finish starting
     for _ in range(10):
         try:
-            httpx.get(f"{base_url.rstrip('/')}/health", timeout=0.5)
-            break
+            if check_api_health(base_url).get("status") == "ok":
+                break
         except Exception:
             time.sleep(0.5)
 
