@@ -38,20 +38,21 @@ st.set_page_config(
 )
 
 @st.cache_resource
-def _ensure_local_api_running(base_url: str) -> None:
+def _ensure_local_api_running(base_url: str) -> bool:
     parsed = urlparse(base_url)
     host = parsed.hostname or "127.0.0.1"
     port = str(parsed.port or 8000)
 
-    # Check if the API is already running
     try:
         if check_api_health(base_url).get("status") == "ok":
-            return
+            return True
     except Exception:
         pass
 
-    # Start FastAPI server in the background
-    subprocess.Popen(
+    env = os.environ.copy()
+    env["PYTHONPATH"] = "/mount/src/quantportfolio/src:" + env.get("PYTHONPATH", "")
+
+    proc = subprocess.Popen(
         [
             sys.executable,
             "-m",
@@ -62,20 +63,29 @@ def _ensure_local_api_running(base_url: str) -> None:
             "--port",
             port,
         ],
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        env=env,
     )
 
-    # Wait up to 5 seconds for Uvicorn to finish starting
-    for _ in range(10):
+    for _ in range(15):
+        if proc.poll() is not None:
+            break
         try:
             if check_api_health(base_url).get("status") == "ok":
-                break
+                return True
         except Exception:
             time.sleep(0.5)
 
+    stderr_output = proc.stderr.read() if proc.stderr else "No error output captured."
+    raise RuntimeError(f"Failed to start API at {base_url}:\n{stderr_output}")
 
-_ensure_local_api_running(DEFAULT_API_URL)
+
+try:
+    _ensure_local_api_running(DEFAULT_API_URL)
+except Exception as api_err:
+    st.error(str(api_err))
 
 
 # ---------------------------------------------------------------------
